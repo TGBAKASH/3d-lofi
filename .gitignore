@@ -1,0 +1,18 @@
+# Dependencies & build output
+node_modules/
+dist/
+build/
+packages/move/citadel/build/
+
+# Secrets & local AI config — never commit!
+.env
+.env.*
+!.env.example
+opencode.json
+
+# Runtime & scratch data
+apps/api/data/
+*.log
+tmp-*.mjs
+tools/blender/tex/
+tools/blender/renders/

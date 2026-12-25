@@ -1,0 +1,28 @@
+{
+  "name": "lofi-citadel",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @citadel/web",
+    "api": "npm run dev --workspace @citadel/api",
+    "build": "npm run build --workspace @citadel/policy && npm run build --workspace @citadel/web",
+    "test": "npm run test --workspace @citadel/policy",
+    "typecheck": "npm run typecheck --workspace @citadel/policy && npm run typecheck --workspace @citadel/api && npm run typecheck --workspace @citadel/web"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@mysten/dapp-kit-react": "^3.0.6",
+    "@mysten/sui": "^3.2.0",
+    "@tanstack/react-query": "^5.108.9"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

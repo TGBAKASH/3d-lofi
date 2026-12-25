@@ -1,0 +1,78 @@
+import { chromium } from 'playwright-core';
+import { existsSync,writeFileSync } from 'node:fs';
+import { resolve,sep } from 'node:path';
+import assert from 'node:assert/strict';
+const root=resolve('apps/web/dist');
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+try {
+  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  const errors=[];
+  page.on('pageerror',err=>{errors.push(err);console.log(err)});
+  page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,350))});
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    const file=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+    if(url.host!=='localhost'|| !file.startsWith(root+sep)|| !existsSync(file))return route.fulfill({json:{ok:false}});
+    return route.fulfill({path:file});
+  });
+  await page.goto('http://localhost');
+  await page.waitForTimeout(2400);
+  const capture=name=>page.screenshot({path:'tools/screenshots/'+name+'.png'});
+  
+  await page.waitForSelector('.loaded',{timeout:6000});
+  await page.waitForTimeout(1000);
+  await capture('summit');
+  const click=name=>page.getByRole('button',{name,exact:true}).click({timeout:6000});
+  await click('Pause motion');
+  if(process.argv.includes('--poster')){
+    await page.waitForTimeout(550);
+    const png=await page.locator('canvas').evaluate(canvas=>canvas.toDataURL());
+    writeFileSync('poster.png',Buffer.from(png.split(',')[1],'base64'));
+  }
+  const canvas=page.locator('canvas');
+  const box=await canvas.boundingBox();
+  const x=box.x+box.width/2;
+  const y=box.y+box.height/2;
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  await page.mouse.move(x+120,y,{steps:6});
+  await page.mouse.up();
+  await page.locator('.portrait').press('Home');
+  await click('Next guardian');
+  await click('Full body');
+  await capture('sentinel');
+  await click('Previous guardian');
+  await click('Portrait');
+  await click('Try transfer lab');
+  await page.getByText('First opening +2h').waitFor({timeout:3000});
+  await page.waitForTimeout(500);
+  await capture('lab');
+  await page.getByRole('slider').fill('120');
+  assert.match(await page.locator('output').innerText(),/Approval threshold reached/);
+  await click('This browser');
+  assert.match(await page.locator('output').innerText(),/2 SUI left/);
+  await click('Sample history');
+  await page.getByLabel('Amount in SUI').fill('0.2');
+  await click('Test another address');
+  await page.getByText('Blocked throughout the next 24h').waitFor({timeout:3000});
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForTimeout(600);
+  await capture('summit-mobile');
+  await click('Try transfer lab');
+  await page.waitForTimeout(450);
+  await capture('lab-mobile');
+  await click('Close lab');
+  await click('Operations');
+  await page.waitForTimeout(500);
+  await capture('ops-mobile');
+  await click('Home');
+  await click('Explore Citadel');
+  await page.waitForSelector('.district-nav');
+  await page.waitForTimeout(2400);
+  await capture('world-mobile');
+  await page.setViewportSize({width:1440,height:900});
+  await page.waitForTimeout(2700);
+  await capture('world-desktop');
+  assert.deepEqual(errors,[]);
+}finally{await browser.close()}
