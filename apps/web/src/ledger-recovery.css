@@ -1,0 +1,19 @@
+.ledger-notice {flex:none;z-index:3;display:flex;justify-content:center;align-items:center;gap:0 14px;flex-wrap:wrap;
+  padding:6px 14px;text-align:center;background:#ffe4db;color:#8b2e22;font-size:13px;line-height:1.45}
+.ledger-notice button {min-height:32px;text-decoration:underline;text-underline-offset:3px}
+.ledger-inline {border-radius:10px}
+.ledger-restored {color:#0a614c;background:#e3f6ef}
+.ledger-dialog {width:min(490px,94vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain;
+  border:1px solid var(--line);border-radius:16px;color:var(--text);background:var(--panel);padding:22px;font-size:14px}
+.ledger-dialog::backdrop {background:#071d32a8}
+.ledger-dialog .stack {gap:14px}
+.ledger-dialog .micro {color:var(--ice)}
+.ledger-copies {background:#f0f6fa;border-radius:10px;padding:14px;font-size:13px}
+.ledger-copies>div {padding-top:6px;margin-top:9px;border-top:1px solid var(--line)}
+.ledger-copies .text-action {min-height:34px}
+@media(max-width:520px) {
+  .ledger-notice {padding:6px 10px;font-size:12px}
+  .ledger-dialog {padding:16px;font-size:13px}
+  .ledger-dialog .stack {gap:12px}
+  .ledger-dialog .btn {width:100%}
+}

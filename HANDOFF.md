@@ -1,5 +1,7 @@
 # LOFI CITADEL — Project Handoff
 
+> **Historical handoff from 25 December 2026.** For the current implementation, run instructions, test counts and limitations see [the implementation guide](docs/CORE_MODEL_IMPLEMENTATION.md) and [acceptance record](docs/CORE_MODEL_ACCEPTANCE.md). The current app routes wallet signing through Verified transfers. Vault actions are simulation-only. The earlier Testnet package does not establish the protections in today's [local Move source](docs/MOVE_BEHAVIOR.md). The following material preserves the prior snapshot.
+
 **Updated:** 2026-12-25  
 **Workspace:** `c:\Users\tgbak\my-ai-project`  
 **Local Servers:** Stopped (restart with `npm run api` and `npm run dev`)

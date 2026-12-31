@@ -1,6 +1,7 @@
 import { ASSETS, type AssetId } from "./types.ts";
 
 const BASE_UNIT = /^\d+$/;
+export const MAX_U64 = (1n << 64n) - 1n;
 
 export function parseAmount(value: string): bigint | null {
   if (typeof value !== "string" || !BASE_UNIT.test(value)) return null;
@@ -44,19 +45,21 @@ export function decimalsFor(asset: AssetId): number {
 }
 
 export function formatAmount(value: string, asset: AssetId): string {
-  const decimals = decimalsFor(asset);
-  const parsed = parseAmount(value);
+  // Chain balance changes are signed. Transfer amounts and limits remain unsigned.
+  const parsed = parseAmount(value.startsWith("-") ? value.slice(1) : value);
   if (parsed === null) return value;
-  const negative = parsed < 0n;
-  const abs = negative ? -parsed : parsed;
-  const whole = abs / 10n ** BigInt(decimals);
-  const frac = (abs % 10n ** BigInt(decimals)).toString().padStart(decimals, "0").replace(/0+$/, "");
+  if (!Object.hasOwn(ASSETS, asset)) return `${value} base units`;
+  const decimals = decimalsFor(asset);
+  const scale = 10n ** BigInt(decimals);
+  const whole = parsed / scale;
+  const frac = (parsed % scale).toString().padStart(decimals, "0").replace(/0+$/, "");
   const text = frac.length > 0 ? `${whole}.${frac}` : `${whole}`;
-  return negative ? `-${text}` : text;
+  return parsed !== 0n && value.startsWith("-") ? `-${text}` : text;
 }
 
-/** Parses a decimal user input ("0.5") into base units without float error. */
+/** Convert a decimal input to one Move u64. Aggregates can still exceed u64. */
 export function toBaseUnits(input: string, asset: AssetId): string | null {
+  if (!Object.hasOwn(ASSETS, asset)) return null;
   const decimals = decimalsFor(asset);
   const trimmed = input.trim();
   if (!/^\d*(\.\d*)?$/.test(trimmed) || trimmed === "" || trimmed === ".") return null;
@@ -64,5 +67,5 @@ export function toBaseUnits(input: string, asset: AssetId): string | null {
   if (frac.length > decimals) return null;
   const padded = frac.padEnd(decimals, "0");
   const combined = `${whole}${padded}`.replace(/^0+(?=\d)/, "");
-  return combined === "" ? "0" : combined;
+  return combined.length <= 20 && BigInt(combined) <= MAX_U64 ? combined : null;
 }

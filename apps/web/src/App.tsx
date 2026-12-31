@@ -1,250 +1,253 @@
-﻿import { lazy, Suspense, useEffect, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useWalletConnection } from "@mysten/dapp-kit-react";
+import { Box, ChevronRight, ChartNoAxesCombined, ClipboardCheck, LayoutDashboard, Menu, Pause, Play, ShieldCheck, X } from "lucide-react";
 import { fetchApiHealth } from "./lib/api";
-import { ATTACK_SCENARIOS, useCitadel, type District } from "./lib/store";
+import { testnetAccount } from "./lib/addresses";
+import { openDistrict, useCitadel, type AgentId, type District } from "./lib/store";
+import { SelectedReview, useSceneJournal } from "./components/SelectedReview";
+import { SceneControls } from "./components/SceneControls";
+import { currentDistrict, navigation } from "./lib/districts";
+import { useLocalWindow, useActivityAhead } from "./lib/rehearsal";
 import { WalletButton } from "./components/WalletButton";
 import { GatePanel } from "./components/GatePanel";
-import { TreasuryPanel } from "./components/TreasuryPanel";
-import { TribunalPanel } from "./components/TribunalPanel";
-import { RedTeamPanel } from "./components/RedTeamPanel";
-import { ArchivePanel } from "./components/ArchivePanel";
-import { ExecutionPanel } from "./components/ExecutionPanel";
+import { Brand } from "./components/Brand";
+import { LedgerRecovery } from "./components/LedgerRecovery";
+import { Pending } from "./components/ui";
 import { Summit } from "./Summit";
-const CitadelCanvas = lazy(async () => ({default: (await import("./world/CitadelCanvas")).CitadelCanvas}));
-import { DecisionPill } from "./components/ui";
+import { sui } from "./WindowChart";
 
-const NAV: { id: District; label: string; sub: string }[] = [
-  { id: "gate", label: "The Gate", sub: "Connect" },
-  { id: "treasury", label: "Treasury", sub: "Vault" },
-  { id: "tribunal", label: "Tribunal", sub: "Council" },
-  { id: "redteam", label: "Red-Team", sub: "Arena" },
-  { id: "archive", label: "Archive", sub: "Evidence" },
-  { id: "execution", label: "Execution", sub: "Sign" },
-];
-
-const TITLES: Record<District, { title: string; sub: string }> = {
-  gate: { title: "THE GATE", sub: "Enter the Citadel and connect your Sui Testnet wallet." },
-  treasury: { title: "THE TREASURY", sub: "Live balances, local policy & on-chain Move vault." },
-  tribunal: { title: "THE TRIBUNAL", sub: "Five sculpted Yeti guardians investigate every proposal." },
-  redteam: { title: "RED-TEAM CHAMBER", sub: "Run reproducible attacks and watch the shield respond." },
-  archive: { title: "THE ARCHIVE", sub: "Searchable evidence, Walrus storage & on-chain events." },
-  execution: { title: "EXECUTION CHAMBER", sub: "Simulate, verify, sign and broadcast to Sui Testnet." },
+const CitadelCanvas = lazy(async () => ({ default: (await import("./world/CitadelCanvas")).CitadelCanvas }));
+const RiskDesk = lazy(async () => ({ default: (await import("./risk/RiskDesk")).RiskDesk }));
+const Glacier = lazy(() => import("./liquidity/Glacier"));
+const ControlRoom = lazy(async () => ({ default: (await import("./control/ControlRoom")).ControlRoom }));
+const Verification = lazy(async () => ({ default: (await import("./verify/Verification")).Verification }));
+const panels = {
+  gate: GatePanel,
+  treasury: lazy(async () => ({ default: (await import("./components/TreasuryPanel")).TreasuryPanel })),
+  tribunal: lazy(async () => ({ default: (await import("./components/TribunalPanel")).TribunalPanel })),
+  execution: lazy(async () => ({ default: (await import("./components/ExecutionPanel")).ExecutionPanel })),
+  redteam: lazy(async () => ({ default: (await import("./components/RedTeamPanel")).RedTeamPanel })),
+  archive: lazy(async () => ({ default: (await import("./components/ArchivePanel")).ArchivePanel })),
 };
 
-function DistrictPanel({ district }: { district: District }) {
-  if (district === "gate") return <GatePanel onEnter={() => useCitadel.getState().setDistrict("treasury")} />;
-  if (district === "treasury") return <TreasuryPanel />;
-  if (district === "tribunal") return <TribunalPanel />;
-  if (district === "redteam") return <RedTeamPanel />;
-  if (district === "archive") return <ArchivePanel />;
-  return <ExecutionPanel />;
+class ViewBoundary extends Component<{ children: ReactNode; scene?: boolean }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <div className="view-error" role="alert">
+      <strong>{this.props.scene ? "3D view unavailable" : "This view could not load"}</strong>
+      <p>{this.props.scene ? "All checks and controls are available in Operations." : "Reload to try again. Saved data will stay in this browser."}</p>
+      <button className="btn" onClick={() => this.props.scene ? useCitadel.getState().setMode("ops") : window.location.reload()}>
+        {this.props.scene ? "Open Operations" : "Reload"}
+      </button>
+    </div>;
+  }
 }
 
-function CitadelMode() {
-  const district = useCitadel((s) => s.district);
-  const setDistrict = useCitadel((s) => s.setDistrict);
-  const t = TITLES[district];
-  return (
-    <div className="citadel-wrap">
-      <div className="citadel-canvas">
-        <Suspense fallback="Loading the citadel..."><CitadelCanvas district={district} onSelect={setDistrict} /></Suspense>
-      </div>
-      <div className="citadel-hud">
-        <div className="district-title-card">
-          <div className="kicker">Lo-Fi Citadel · Sui Testnet</div>
-          <div className="title-serif">{t.title}</div>
-          <div className="title-sub">{t.sub}</div>
-        </div>
-        <div className={`district-panel ${district === "tribunal" || district === "treasury" ? "wide" : ""}`}>
-          <DistrictPanel district={district} />
-        </div>
-        <div className="district-nav">
-          {NAV.map((n) => (
-            <button key={n.id} className={`district-btn ${district === n.id ? "active" : ""}`} onClick={() => setDistrict(n.id)}>
-              <span className="dd">{n.label}</span>
-              <span className="dn">{n.sub}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+function Navigation({ map = false, onSelect }: { map?: boolean; onSelect?: (id: District) => void }) {
+  const { district, setDistrict } = useCitadel();
+  return <nav className={map ? "district-nav" : "side-nav"} aria-label={map ? "Citadel districts" : "Workspace"}>
+    {navigation.map(({ id, label, map: place, icon: Icon, sub }) =>
+      <button key={id} aria-current={id === district ? "page" : undefined}
+        className={map ? "district-btn" : "nav-link"}
+        onClick={() => (onSelect ?? setDistrict)(id)}>
+        <Icon size={18} strokeWidth={1.8}/>
+        <span>{map ? place : label}{!map && <small>{sub}</small>}</span>
+        {!map && <ChevronRight size={14} className="nav-chevron"/>}
+      </button>)}
+    {!map && <a href="#glacier" className="nav-link"><ChartNoAxesCombined size={18}/><span>Glacier<small>Liquidity intelligence</small></span><ChevronRight size={14} className="nav-chevron"/></a>}
+    {!map && <a href="#verify" className="nav-link verification-link">
+      <ShieldCheck size={18}/><span>Verified transfers<small>Inspect and approve SUI</small></span><ChevronRight size={14} className="nav-chevron"/>
+    </a>}
+    {!map && <a href="#risk" className="nav-link execution-desk-link">
+      <ChartNoAxesCombined size={18}/><span>Execution desk<small>Stress-test a SUI sale</small></span><ChevronRight size={14} className="nav-chevron"/>
+    </a>}
+    {!map && <a href="#control" className="nav-link approval-queue-link" aria-label="Approval queue">
+      <ClipboardCheck size={18}/><span>Approval queue<small>Review team requests</small></span><ChevronRight size={14} className="nav-chevron"/>
+    </a>}
+  </nav>;
+}
+
+function finishNavigation(dialog: HTMLDialogElement | null) {
+  if (!dialog?.open) return;
+  dialog.close();
+  document.getElementById("workspace")?.focus({ preventScroll: true });
+}
+
+function Header() {
+  const { mode, setMode, district, setDistrict } = useCitadel();
+  const menu = useRef<HTMLDialogElement>(null);
+  // A route can also change through Back or Forward. Close after the
+  // destination main has mounted, leaving non-drawer map selections alone.
+  useLayoutEffect(() => finishNavigation(menu.current), [district, mode]);
+  useEffect(() => {
+    const compact = matchMedia("(max-width: 940px)");
+    const changed = () => { if (!compact.matches) finishNavigation(menu.current); };
+    compact.addEventListener("change", changed);
+    return () => compact.removeEventListener("change", changed);
+  }, []);
+  return <header className="topbar">
+    <div className="brand-group">
+      <button className="icon-button menu-trigger" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="navigation-drawer" onClick={() => menu.current?.showModal()}><Menu/></button>
+      <a href="#home" title="Home" aria-label="Home"><Brand/></a>
     </div>
-  );
+    <div className="mode-switch" role="group" aria-label="Workspace view">
+      <button aria-label="Operations" aria-pressed={mode === "ops"} onClick={() => setMode("ops")}><LayoutDashboard/> <span>Operations</span></button>
+      <button aria-label="3D Citadel" aria-pressed={mode === "citadel"} onClick={() => setMode("citadel")}><Box/> <span>3D Citadel</span></button>
+    </div>
+    <div className="topbar-right">
+      <span className="network"><i/>Sui Testnet</span>
+      <WalletButton/>
+    </div>
+    <dialog className="nav-drawer" id="navigation-drawer" ref={menu} aria-label="Navigation" onClick={e => { if (e.target === menu.current) menu.current.close(); }}>
+      <div className="stack">
+        <div className="split-title"><Brand/><button className="icon-button" aria-label="Close navigation" onClick={() => menu.current?.close()}><X/></button></div>
+        <Navigation onSelect={id => id === district ? finishNavigation(menu.current) : setDistrict(id)}/>
+        <button className="btn" onClick={() => setMode(mode === "ops" ? "citadel" : "ops")}>
+          {mode === "ops" ? "View in 3D" : "Open Operations"} <ChevronRight/>
+        </button>
+        <small>Sui Testnet · {currentDistrict(district).map}</small>
+        <SideStatus afterToggle={()=>finishNavigation(menu.current)}/>
+      </div>
+    </dialog>
+  </header>;
+}
+
+function SideStatus({afterToggle}: {afterToggle?:()=>void}) {
+  const { policy, apiStatus, togglePaused, walletPending, storageError } = useCitadel();
+  const { spent, total, unavailable, used } = useLocalWindow();
+  return <aside className="side-status stack">
+    <div className="split-title"><span className="micro"><ShieldCheck size={15}/> Local rules</span>
+      <i className={policy.paused || storageError ? "state-dot halted" : "state-dot"}/>
+    </div>
+    <div>
+      <small>Spent in this browser · 24h</small>
+      <strong>{unavailable ? "Unavailable" : `${sui(spent)} / ${sui(total)} SUI`}</strong>
+      {!unavailable && <div className="progress"><span style={{ width: used*100 + "%" }}/></div>}
+    </div>
+    <button className="btn btn-sm" disabled={walletPending || !!storageError}
+      onClick={()=>{togglePaused(); afterToggle?.();}}>
+      {policy.paused ? <Play/> : <Pause/>} {policy.paused ? "Resume transfers" : "Pause transfers"}
+    </button>
+    <small>{afterToggle ? "Applies to this browser only. The on-chain vault is unchanged." :
+      (apiStatus.online ? "Local API connected" : "Browser only")+" · Testnet"}</small>
+  </aside>;
+}
+
+function ActivePanel({ district }: { district: District }) {
+  const Panel = panels[district];
+  return <ViewBoundary key={district}><Suspense fallback={<Pending>Opening {currentDistrict(district).label}</Pending>}>
+    <Panel/>
+  </Suspense></ViewBoundary>;
 }
 
 function OperationsMode() {
-  const [tab, setTab] = useState<District>("tribunal");
-  const policy = useCitadel((s) => s.policy);
-  const togglePaused = useCitadel((s) => s.togglePaused);
-  const evidence = useCitadel((s) => s.evidence);
-  const attackResults = useCitadel((s) => s.attackResults);
-  const apiStatus = useCitadel((s) => s.apiStatus);
-  const tribunal = useCitadel((s) => s.tribunal);
-
-  const caught = attackResults.filter((a) => a.detected).length;
-  const blockedCount = evidence.filter((e) => e.decision.decision === "BLOCKED").length;
-  const execCount = evidence.filter((e) => e.kind === "execution").length;
-
-  return (
-    <div className="ops">
-      <div className="ops-grid">
-        <div className="ops-col">
-          <div className="panel">
-            <div className="panel-head"><span className="panel-title">District</span></div>
-            <div className="panel-body" style={{ display: "flex", flexDirection: "column", gap: 4, padding: 10 }}>
-              {NAV.filter((n) => n.id !== "gate").map((n) => (
-                <button
-                  key={n.id}
-                  className="wallet-option"
-                  style={{
-                    background: tab === n.id ? "rgba(156,201,230,0.12)" : undefined,
-                    color: tab === n.id ? "var(--ice)" : undefined,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                    fontSize: 12,
-                  }}
-                  onClick={() => setTab(n.id)}
-                >
-                  {n.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <TreasuryPanel />
-        </div>
-
-        <div className="ops-col">
-          {tab === "tribunal" && <TribunalPanel />}
-          {tab === "redteam" && <RedTeamPanel />}
-          {tab === "archive" && <ArchivePanel />}
-          {tab === "execution" && <ExecutionPanel />}
-          {tab === "treasury" && (
-            <div className="panel"><div className="panel-body"><div className="empty">Treasury balances, on-chain vault mutations &amp; policy controls are in the left column.</div></div></div>
-          )}
-        </div>
-
-        <div className="ops-col">
-          <div className="panel">
-            <div className="panel-head">
-              <span className="panel-title">Security posture</span>
-              <span className={`pill ${policy.paused ? "pill-blocked" : "pill-allowed"}`}>{policy.paused ? "HALTED" : "ARMED"}</span>
-            </div>
-            <div className="panel-body">
-              <div className="stat-grid" style={{ marginBottom: 10 }}>
-                <div className="stat">
-                  <span className="stat-label">Red-team caught</span>
-                  <span className="stat-value small">{caught} / {ATTACK_SCENARIOS.length}</span>
-                </div>
-                <div className="stat">
-                  <span className="stat-label">Blocked proposals</span>
-                  <span className="stat-value small" style={{ color: blockedCount > 0 ? "#ff8792" : undefined }}>{blockedCount}</span>
-                </div>
-                <div className="stat">
-                  <span className="stat-label">Executions</span>
-                  <span className="stat-value small">{execCount}</span>
-                </div>
-                <div className="stat">
-                  <span className="stat-label">API backend</span>
-                  <span className="stat-value small" style={{ color: apiStatus.online ? "var(--teal)" : "var(--muted)" }}>
-                    {apiStatus.online ? "ONLINE" : "LOCAL"}
-                  </span>
-                </div>
-              </div>
-              <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
-                Advisory layer: <span className="mono">{apiStatus.aiMode}</span>. Final authority always resides in deterministic policy code and your wallet signature.
-              </div>
-              <button className={`btn btn-block ${policy.paused ? "btn-teal" : "btn-danger"}`} onClick={togglePaused}>
-                {policy.paused ? "Resume firewall operations" : "Emergency halt all proposals"}
-              </button>
-            </div>
-          </div>
-
-          <div className="panel">
-            <div className="panel-head"><span className="panel-title">Latest Tribunal verdict</span></div>
-            <div className="panel-body">
-              {tribunal.decision ? (
-                <>
-                  <div style={{ marginBottom: 8 }}><DecisionPill decision={tribunal.decision.decision} /></div>
-                  <div className="muted" style={{ fontSize: 12 }}>
-                    Risk score: {tribunal.decision.riskScore}/100 · {tribunal.decision.passedRuleIds.length} passed, {tribunal.decision.failedRuleIds.length} escalated.
-                  </div>
-                </>
-              ) : (
-                <div className="muted" style={{ fontSize: 12 }}>No Tribunal run in this session yet. Use the presets to test a transfer or substitution attack.</div>
-              )}
-            </div>
-          </div>
-
-          <div className="panel">
-            <div className="panel-head"><span className="panel-title">Recent evidence</span></div>
-            <div className="panel-body">
-              {evidence.slice(0, 4).map((e) => (
-                <div key={e.id} style={{ padding: "6px 0", borderBottom: "1px solid var(--line)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
-                    <span style={{ fontSize: 12 }}>{e.title}</span>
-                    <DecisionPill decision={e.decision.decision} />
-                  </div>
-                </div>
-              ))}
-              {evidence.length === 0 && <div className="muted" style={{ fontSize: 12 }}>Archive is empty.</div>}
-            </div>
-          </div>
-        </div>
+  const district = useCitadel(s => s.district);
+  const item = currentDistrict(district);
+  return <div className="ops">
+    <div className="ops-sidebar"><Navigation/><SideStatus/></div>
+    <main key={district} id="workspace" className="ops-main" aria-label={item.label} tabIndex={-1}>
+      <div className={`ops-content view-${district}`}>
+        <header className="page-heading">
+          <span className="micro"><i className="stripes"/> Operations / {item.map}</span>
+          {district !== "gate" && <h1>{item.label}</h1>}
+        </header>
+        <ActivePanel district={district}/>
       </div>
-    </div>
-  );
+    </main>
+  </div>;
+}
+
+function CitadelMode() {
+  useSceneJournal();
+  const { district, setDistrict, motion, guardian, setGuardian, worldReview } = useCitadel();
+  const [expanded, setExpanded] = useState(false);
+  const [overview, setOverview] = useState(false);
+  const [reset, setReset] = useState(0);
+  useEffect(() => { setExpanded(false); setOverview(false); }, [district]);
+  const recenter = () => setReset(n => n+1);
+  const select = (id: District) => {
+    setOverview(false);
+    setExpanded(false);
+    if (id === "tribunal") setGuardian(null);
+    if (id === district) recenter();
+    else setDistrict(id);
+  };
+  const selectGuardian = (id: AgentId | null) => {
+    setOverview(false);
+    setExpanded(false);
+    setGuardian(id);
+    if (district !== "tribunal") setDistrict("tribunal");
+  };
+  return <div className="citadel-wrap" data-expanded={expanded}>
+    <ViewBoundary scene>
+      <div className="citadel-canvas">
+        <Suspense fallback={<Pending>Loading the Citadel</Pending>}>
+          <CitadelCanvas district={district} overview={overview} guardian={district==="tribunal" ? guardian : null}
+            motion={motion && !expanded} reset={reset} onSelect={select} onGuardian={selectGuardian}/>
+        </Suspense>
+      </div>
+      <SceneControls overview={overview} toggleOverview={() => setOverview(!overview)}
+        reset={recenter} select={select} selectGuardian={selectGuardian}/>
+    </ViewBoundary>
+    <main className="district-panel" id="workspace" key={district} aria-label={currentDistrict(district).label} tabIndex={-1}>
+      <button className="sheet-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? "Show map" : "Expand workspace"}
+      </button>
+      {worldReview?.id && ["tribunal","execution","archive","treasury"].includes(district)&&<SelectedReview/>}
+      {(!worldReview?.id || (district!=="execution"&&district!=="tribunal"))&&<ActivePanel district={district}/>}
+    </main>
+    <Navigation map onSelect={select}/>
+  </div>;
+}
+
+function ClockNotice() {
+  const ahead = useActivityAhead();
+  return ahead ? <div className="pause-banner" role="alert">Some activity is dated ahead of this device. Check the time. Transfer reviews are paused.</div> : null;
 }
 
 export function App() {
-  const [home, setHome] = useState(true);
-  const mode = useCitadel((s) => s.mode);
-  const setMode = useCitadel((s) => s.setMode);
-  const paused = useCitadel((s) => s.policy.paused);
+  const { mode, home, glacier, desk, control, verify, district, policy, setWallet, setApiStatus, storageError, togglePaused, motion, walletPending } = useCitadel();
+  const inGlacier = !!glacier;
   const conn = useWalletConnection();
-  const setWallet = useCitadel((s) => s.setWallet);
-  const setApiStatus = useCitadel((s) => s.setApiStatus);
-
+  const account = testnetAccount(conn.account);
+  useEffect(() => { setWallet(account); }, [account, setWallet]);
   useEffect(() => {
-    setWallet(conn.isConnected ? conn.account.address : null);
-  }, [conn.isConnected, conn.account?.address, setWallet]);
-
+    document.title = inGlacier ? "Glacier · Liquidity intelligence" : verify ? "Verified transfers · LOFI CITADEL" : control ? "Approval queue · LOFI CITADEL" : desk ? "Execution desk · LOFI CITADEL" :
+      home ? "LOFI CITADEL | Sui Rehearsal" : currentDistrict(district).label + " · LOFI CITADEL";
+  }, [home, district, desk, control, verify, inGlacier]);
   useEffect(() => {
-    void fetchApiHealth().then((h) => {
-      if (h?.ok) setApiStatus({ online: true, aiMode: h.ai.mode });
-    });
-  }, [setApiStatus]);
+    if (home || desk || control || verify || inGlacier) return;
+    let active = true;
+    let last = 0;
+    const check = async () => {
+      if (document.hidden) return;
+      const id = ++last;
+      const h = await fetchApiHealth();
+      if (active && id === last) setApiStatus(h);
+    };
+    void check();
+    document.addEventListener("visibilitychange", check);
+    const id = window.setInterval(check, 60_000);
+    return () => { active = false; clearInterval(id); document.removeEventListener("visibilitychange", check); };
+  }, [home, desk, control, verify, inGlacier, setApiStatus]);
 
-  if (home) return <Summit enter={(next) => {
-    setMode(next);
-    setHome(false);
-  }} />;
+  if (glacier) return <ViewBoundary key="glacier"><Suspense fallback={<Pending>Opening Glacier</Pending>}><Glacier route={glacier}/></Suspense></ViewBoundary>;
 
-  return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <button className="back-home" onClick={() => setHome(true)}>Home</button>
-          <div>
-            <div className="brand-name">LOFI <span>CITADEL</span></div>
-            <div className="brand-sub">Sui transaction security</div>
-          </div>
-        </div>
-        <div className="topbar-center">
-          <div className="mode-switch">
-            <button className={mode === "citadel" ? "active" : ""} onClick={() => setMode("citadel")}>Immersive</button>
-            <button className={mode === "ops" ? "active" : ""} onClick={() => setMode("ops")}>Operations</button>
-          </div>
-        </div>
-        <div className="topbar-right">
-          <div className="net-pill"><span className="net-dot" /> Sui Testnet</div>
-          <WalletButton />
-        </div>
-      </header>
-      {paused && (
-        <div className="pause-banner">
-          Emergency Suspension Active — All agent proposals are blocked by the deterministic firewall
-        </div>
-      )}
-      {mode === "citadel" ? <CitadelMode /> : <OperationsMode />}
-    </div>
-  );
+  if (verify) return <ViewBoundary key="verify"><Suspense fallback={<Pending>Opening verified transfers</Pending>}><Verification/></Suspense></ViewBoundary>;
+  if (control) return <ViewBoundary key="control"><Suspense fallback={<Pending>Opening approval queue</Pending>}><ControlRoom/></Suspense></ViewBoundary>;
+  if (desk) return <ViewBoundary key="risk"><Suspense fallback={<Pending>Opening execution desk</Pending>}><RiskDesk/></Suspense></ViewBoundary>;
+  if (home) return <Summit enter={next => openDistrict(next, "gate")}/>;
+  return <div className="app" data-motion={motion}>
+    <a className="skip-link" href="#workspace" onClick={e => { e.preventDefault(); document.getElementById("workspace")?.focus(); }}>Skip to workspace</a>
+    <Header/>
+    <LedgerRecovery/>
+    {!storageError && <ClockNotice/>}
+    {policy.paused && <div className="pause-banner" role="status">
+      Local transfers paused · On-chain vault unchanged
+      <button onClick={togglePaused} disabled={!!storageError || walletPending}>Resume</button>
+    </div>}
+    {mode === "citadel" ? <CitadelMode/> : <OperationsMode/>}
+  </div>;
 }

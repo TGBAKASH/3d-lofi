@@ -1,56 +1,32 @@
-/**
- * Real Walrus Testnet HTTP publisher integration.
- * Never fabricates blob IDs: reports exact upstream status or error.
- */
+import type { StoredEvidence } from "./archiveStore.ts";
+import { receiptPreview as receipt } from "../../../packages/policy/src/disclosures.ts";
+import { ApiError } from "./http.ts";
+import { endpoint, providerJson, type ProviderOptions } from "./providers.ts";
 
-export const WALRUS_PUBLISHER =
-  process.env.WALRUS_PUBLISHER_URL?.replace(/\/+$/, "") ||
-  "https://publisher.walrus-testnet.walrus.space";
+export { receiptPreview as receipt, RECEIPT_SCHEMA } from "../../../packages/policy/src/disclosures.ts";
 
-export const WALRUS_AGGREGATOR =
-  process.env.WALRUS_AGGREGATOR_URL?.replace(/\/+$/, "") ||
-  "https://aggregator.walrus-testnet.walrus.space";
-
-export interface WalrusStoreResult {
-  ok: boolean;
-  blobId?: string;
-  aggregatorUrl?: string;
-  alreadyCertified?: boolean;
-  error?: string;
-  status?: number;
+export function walrusConfig(env: NodeJS.ProcessEnv) {
+  const publisher = endpoint(env.WALRUS_PUBLISHER_URL || "https://publisher.walrus-testnet.walrus.space");
+  const aggregator = endpoint(env.WALRUS_AGGREGATOR_URL || "https://aggregator.walrus-testnet.walrus.space");
+  return { publisher, aggregator };
 }
 
-export async function storeEvidenceOnWalrus(payload: unknown, epochs = 1): Promise<WalrusStoreResult> {
-  const body = JSON.stringify(payload, null, 2);
-  try {
-    const res = await fetch(`${WALRUS_PUBLISHER}/v1/blobs?epochs=${epochs}`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body,
-      signal: AbortSignal.timeout(20_000),
-    });
-    const text = await res.text();
-    if (!res.ok) {
-      return { ok: false, status: res.status, error: `Walrus HTTP ${res.status}: ${text.slice(0, 240)}` };
-    }
-    const data = JSON.parse(text) as {
-      newlyCreated?: { blobObject?: { blobId?: string } };
-      alreadyCertified?: { blobId?: string };
-    };
-    const blobId = data.newlyCreated?.blobObject?.blobId ?? data.alreadyCertified?.blobId;
-    if (!blobId) {
-      return { ok: false, status: res.status, error: "Walrus response did not contain a blobId." };
-    }
-    return {
-      ok: true,
-      blobId,
-      aggregatorUrl: `${WALRUS_AGGREGATOR}/v1/blobs/${blobId}`,
-      alreadyCertified: Boolean(data.alreadyCertified),
-    };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Walrus publisher unreachable",
-    };
+export async function publish(options: ProviderOptions, record: StoredEvidence) {
+  const { publisher, aggregator } = walrusConfig(options.env);
+  if (!publisher || !aggregator) throw new ApiError(503, "Walrus endpoints are not configured correctly.");
+  const data = await providerJson(options, "Walrus publisher", publisher + "/v1/blobs?epochs=1", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(receipt(record)),
+  }, 20_000) as {
+    newlyCreated?: { blobObject?: { blobId?: unknown } };
+    alreadyCertified?: { blobId?: unknown };
+  } | null;
+  const blobId = data?.newlyCreated?.blobObject?.blobId ?? data?.alreadyCertified?.blobId;
+  if (typeof blobId !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(blobId)) {
+    throw new ApiError(502, "Walrus did not confirm a valid blob id.");
   }
+  return {
+    ok: true, blobId, aggregatorUrl: aggregator + "/v1/blobs/" + blobId, alreadyCertified: Boolean(data?.alreadyCertified),
+  };
 }

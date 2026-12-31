@@ -1,0 +1,55 @@
+.map-readout.council-strip {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,544px);
+  gap:4px;padding:5px
+}
+.map-readout.council-strip button {
+  display:flex;flex-direction:column;gap:4px;padding:7px 0;border-radius:9px;min-height:46px
+}
+.council-strip button:hover,.council-strip button:focus-visible {background:#214259;color:white}
+.map-readout:is(.council-strip,.council-focus) button:focus-visible {outline-color:#ffce83;outline-offset:0}
+.council-topic {color:#b9d3e7;font-size:11px;font-weight:450}
+.council-strip small {grid-column:1/-1;text-align:center}
+.selected-review .guardian-row button {padding-block:11px;scroll-margin-top:80px}
+.selected-review .guardian-answer {font-size:13px;padding-bottom:12px}
+.selected-review .panel-body a {font-weight:630}
+.selected-history {padding:0 0 0 20px;font-size:13px}
+.selected-history li+li {margin-top:10px}
+.council-marks {display:flex;gap:4px;height:16px;align-items:center}
+.council-mark {
+  width:16px;height:16px;display:inline-grid;place-items:center;border-radius:50%;
+  background:#73e7c1;color:#0b2438;flex:none
+}
+.council-mark[data-mark="fail"] {background:#ff8273}
+.council-mark[data-mark="warn"] {background:#ffd187}
+.council-mark[data-mark="skip"] {background:#adc1d0}
+.council-mark svg,.council-marks .council-mark svg {width:80%;height:80%}
+.council-actions {display:flex;justify-content:space-evenly;gap:4px}
+.council-actions button {padding-inline:6px;border-radius:4px}
+.council-checks {margin:10px 0 6px;scroll-margin-top:144px}
+.council-checks h3 {font:650 12px/1.4 var(--font);letter-spacing:0}
+.council-checks ul {list-style:none;margin:5px 0 0;padding:0}
+.council-checks li {display:flex;gap:7px;border-top:1px solid var(--line);padding-block:8px;font-size:12px;line-height:1.4}
+.council-checks p {margin-top:3px;color:var(--muted)}
+.council-checks li>div {min-width:0}
+.council-checks .check-status {display:inline;color:var(--dim);font-size:11px;margin-left:7px}
+@media(max-width:940px) {
+  .council-checks {scroll-margin-top:160px}
+  .map-readout.council-strip {padding:3px;gap:1px}
+  .map-readout.council-strip button {gap:1px;padding:4px 0;min-height:39px;font-size:11px}
+  .council-marks {gap:2px}
+  .council-marks .council-mark {width:12px;height:12px}
+  .council-topic {font-size:10.5px}
+}
+@media(max-width:940px) and (max-height:640px) {
+  .map-tools:has(.council-strip,.council-focus) {display:flex;justify-content:flex-end}
+  .map-readout.council-strip {width:min(100%,360px);margin-inline:auto;padding:2px}
+  .map-readout.council-strip button {min-height:32px;padding-block:0}
+  .map-readout.council-strip .council-topic {display:none}
+  .map-readout.council-focus {width:min(100%,334px);padding:3px 8px;max-height:calc(var(--map) - 55px);overflow-y:auto}
+  .council-focus p {font-size:11px}
+}
+@media(max-width:384px) {
+  .map-readout.council-strip button {font-size:10px}
+  .council-marks .council-mark {width:10px;height:10px}
+  .council-actions button {padding-inline:1px}
+}

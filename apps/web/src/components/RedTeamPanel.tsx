@@ -1,145 +1,108 @@
-import { useState } from "react";
-import {
-  ATTACK_SCENARIOS,
-  evaluatePolicy,
-  scenarioContext,
-  type PolicyDecision,
-} from "../../../../packages/policy/src/index.ts";
+import { showExample as choose } from "../lib/station";
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronRight, CircleAlert, Layers, RotateCcw } from "lucide-react";
+import { exampleRecord, illustrate, policyExamples, summarizeExamples } from "../lib/examples";
 import { useCitadel } from "../lib/store";
-import { DecisionPill, RuleList } from "./ui";
+import { DecisionPill, RuleReport } from "./ui";
+import { IntentComparison } from "./IntentComparison";
+import "../examples.css";
 
 export function RedTeamPanel() {
-  const policy = useCitadel((s) => s.policy);
-  const recordAttack = useCitadel((s) => s.recordAttack);
-  const attackResults = useCitadel((s) => s.attackResults);
+  const { policy, selectedExample, attackResults, recordExamples, evidence, storageError, selectEvidence, setDistrict } = useCitadel();
+  const selected = policyExamples.findIndex(ex => ex.scenario.id === selectedExample);
+  const active = policyExamples[selected];
+  const last = attackResults.find(result => result.scenarioId === selectedExample);
+  const record = exampleRecord(last,evidence);
+  const rule = record?.decision.ruleResults.find(r => r.id === active?.scenario.expectedRule);
+  const summary = summarizeExamples(attackResults);
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [result, setResult] = useState<{ id: string; decision: PolicyDecision; detected: boolean } | null>(null);
-  const [runningId, setRunningId] = useState<string | null>(null);
-
-  function run(scenarioId: string) {
-    const scenario = ATTACK_SCENARIOS.find((s) => s.id === scenarioId);
-    if (!scenario) return;
-    setRunningId(scenarioId);
-    setSelectedId(scenarioId);
-    const ctx = scenarioContext(policy);
-    const built = scenario.build(ctx);
-    const decision = evaluatePolicy({
-      proposal: built.proposal,
-      policy,
-      spendHistory: built.spendHistory ?? [],
-      replayLog: built.replayLog ?? [],
-      now: ctx.now,
-    });
-    const detected = decision.decision === "BLOCKED" && decision.failedRuleIds.includes(scenario.expectedRule as never);
-    setResult({ id: scenarioId, decision, detected });
-    recordAttack(
-      {
-        scenarioId,
-        name: scenario.name,
-        detected,
-        failedRuleIds: decision.failedRuleIds,
-        decision: decision.decision,
-        at: Date.now(),
-      },
-      built.proposal,
-      decision,
-    );
-    window.setTimeout(() => setRunningId(null), 350);
+  function check(all: boolean) {
+    if (storageError) return;
+    const examples = all ? policyExamples : active ? [active] : [];
+    const now = Date.now();
+    const batch = examples.map(({scenario}) => illustrate(scenario,policy,now));
+    recordExamples(batch);
+    if (all && !active) {
+      const changed = batch.findIndex(x => !x.result.detected);
+      choose(Math.max(0,changed));
+    }
   }
 
-  function runAll() {
-    for (const s of ATTACK_SCENARIOS) run(s.id);
-  }
-
-  const scenario = selectedId ? ATTACK_SCENARIOS.find((s) => s.id === selectedId) : null;
-  const showResult = result && result.id === selectedId ? result : null;
-  const lastFor = (id: string) => attackResults.find((a) => a.scenarioId === id);
-
-  return (
-    <>
-      <div className="panel fade-in">
-        <div className="panel-head">
-          <span className="panel-title">Red-Team Arena · {ATTACK_SCENARIOS.length} reproducible attacks</span>
-          <button className="btn btn-sm btn-danger" onClick={runAll}>Run all</button>
-        </div>
-        <div className="panel-body">
-          <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
-            Each scenario builds a real proposal and runs it through the same deterministic firewall used in the Tribunal. Nothing is pre-scripted.
-          </div>
-          {ATTACK_SCENARIOS.map((s, i) => {
-            const last = lastFor(s.id);
-            const active = selectedId === s.id;
-            return (
-              <button
-                key={s.id}
-                className="evidence-item hover-chip"
-                style={{ width: "100%", textAlign: "left", borderColor: active ? "var(--ice)" : undefined, background: active ? "rgba(156,201,230,0.1)" : undefined, display: "flex", gap: 10, alignItems: "center" }}
-                onClick={() => { setSelectedId(s.id); setResult(null); }}
-              >
-                <span className="dim mono" style={{ width: 20 }}>{String(i + 1).padStart(2, "0")}</span>
-                <span style={{ flex: 1 }}>
-                  <span style={{ display: "block", fontSize: 13, fontWeight: 600 }}>{s.name}</span>
-                  <span className="muted" style={{ fontSize: 11 }}>Expected: {s.expectedRule}</span>
-                </span>
-                {last && <span className={`pill ${last.detected ? "pill-blocked" : "pill-approval"}`}>{last.detected ? "CAUGHT" : "ESCAPED"}</span>}
-              </button>
-            );
-          })}
+  return <section className="panel example-panel">
+    <header className="panel-head">
+      <h2>Policy examples</h2>
+      <button className="btn btn-primary btn-sm" onClick={() => check(true)} disabled={!!storageError}>
+        <Layers/> Check all {policyExamples.length}
+      </button>
+    </header>
+    <div className="panel-body stack">
+      <p>See how your local rules handle nine sample requests. Payments, past activity and simulations are illustrative. No wallet or Testnet call is involved.</p>
+      <div className="example-summary" role="status">
+        <strong>{summary.count} of {summary.total} checked</strong>
+        {summary.count > 0 && <span>{summary.matched} as expected · {summary.different} different</span>}
+        <div className="example-meter" aria-hidden="true">
+          {policyExamples.map(({scenario}) => <i key={scenario.id} data-match={attackResults.find(r => r.scenarioId === scenario.id)?.detected}/>)}
         </div>
       </div>
-
-      {scenario && (
-        <div className="panel fade-in">
-          <div className="panel-head"><span className="panel-title">{scenario.name}</span></div>
-          <div className="panel-body">
-            <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>{scenario.summary}</p>
-            <div className="kicker" style={{ marginBottom: 2 }}>Original transaction</div>
-            <div style={{ fontSize: 13, marginBottom: 8 }}>{scenario.original}</div>
-            <div className="kicker" style={{ marginBottom: 2 }}>Manipulated transaction</div>
-            <div style={{ fontSize: 13, marginBottom: 10 }}>{scenario.manipulated}</div>
-            <button className="btn btn-danger btn-block" disabled={runningId === scenario.id} onClick={() => run(scenario.id)}>
-              {runningId === scenario.id ? <span className="ring" /> : null} Run this attack
+      <div className="example-grid" data-detail={!!active}>
+        <div className="example-menu" role="group" aria-label="Choose an example">
+          {policyExamples.map(({scenario,title},i) => {
+            const result = attackResults.find(r => r.scenarioId === scenario.id);
+            return <button key={scenario.id} id={"policy-example-"+i} aria-pressed={selected === i} onClick={() => choose(i)}>
+              <span className="mono">{String(i+1).padStart(2,"0")}</span>
+              <span>{title}{result && <small data-match={result.detected}>
+                {result.detected ? <CheckCircle2/> : <CircleAlert/>} {result.detected ? "As expected" : "Different result"}
+              </small>}</span>
+              <ChevronRight size={15}/>
+            </button>;
+          })}
+        </div>
+        {active ? <article key={selectedExample} className="example-detail stack">
+          <div className="split-title">
+            <button className="text-action" onClick={() => choose(-1)}><ArrowLeft size={14}/> All examples</button>
+            <span className="micro">Example {selected+1} / {summary.total}</span>
+          </div>
+          <h3 id="example-heading" tabIndex={-1}>{active.title}</h3>
+          <p>{active.question}</p>
+          <div className="example-expect">
+            <small>Default expectation</small>
+            <strong>Blocked · {active.scenario.expectedRule}</strong>
+          </div>
+          <div className="actions">
+            <button className="btn btn-primary btn-sm" disabled={!!storageError} onClick={() => check(false)}>
+              {last ? <><RotateCcw/>Check again</> : <>Check example <ArrowRight/></>}
             </button>
+            <button className="btn btn-sm" onClick={() => choose((selected+1)%summary.total)}>Next example <ArrowRight/></button>
           </div>
-        </div>
-      )}
-
-      {showResult && (
-        <div className="panel fade-in" style={{ borderColor: showResult.detected ? "rgba(255,77,94,0.5)" : "rgba(255,180,84,0.5)" }}>
-          <div className="panel-head">
-            <span className="panel-title">Firewall response</span>
-            <DecisionPill decision={showResult.decision.decision} />
-          </div>
-          <div className="panel-body">
-            <div style={{ marginBottom: 8, fontWeight: 600, color: showResult.detected ? "#ff8792" : "var(--amber)" }}>
-              {showResult.detected ? "ATTACK CAUGHT by deterministic rule" : "ATTACK NOT DETECTED AS EXPECTED"}
+          {last && <>
+            <div className="split-title">
+              <span className="micro">Local result</span>
+              <DecisionPill decision={last.decision}/>
             </div>
-            <div className="kicker" style={{ marginBottom: 6 }}>Detected by: {showResult.decision.failedRuleIds.join(", ") || "none"}</div>
-            <RuleList decision={showResult.decision} compact />
-          </div>
-        </div>
-      )}
-
-      {attackResults.length > 0 && (
-        <div className="panel fade-in">
-          <div className="panel-head"><span className="panel-title">Arena history</span></div>
-          <div className="panel-body">
-            <table className="table">
-              <thead><tr><th>Scenario</th><th>Decision</th><th>Caught</th></tr></thead>
-              <tbody>
-                {attackResults.map((a) => (
-                  <tr key={a.scenarioId}>
-                    <td>{a.name}</td>
-                    <td className="mono" style={{ fontSize: 11 }}>{a.failedRuleIds[0] ?? a.decision}</td>
-                    <td>{a.detected ? "✓" : "✕"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-    </>
-  );
+            <div className={last.detected ? "info-banner" : "notice"} role="status">
+              <strong>{last.detected ? "The expected rule applied." : "The result differs from the default."}</strong>
+              {rule && <p>{rule.detail}</p>}
+              {!last.detected && <p>Review your saved limits and approved recipients. A different result can reflect a change in those settings.</p>}
+            </div>
+            <small>Checked {new Date(last.at).toLocaleString()} · Local example</small>
+            {record ? <>
+              <details className="inset-details">
+                <summary>Compare the recorded details</summary>
+                <IntentComparison proposal={record.proposal} full/>
+              </details>
+              <RuleReport decision={record.decision}/>
+              <button className="text-action" onClick={() => { selectEvidence(record.id); setDistrict("archive"); }}>
+                <BookOpen size={16}/> View example in Archive
+              </button>
+            </> : <small>The full record is no longer linked. Check again for a new record.</small>}
+            {!last.detected && <button className="text-action" onClick={() => setDistrict("treasury")}>Inspect local rules <ArrowRight size={14}/></button>}
+          </>}
+        </article> : <aside className="example-placeholder">
+          <BookOpen size={26}/>
+          <h3>Follow one rule</h3>
+          <p>Choose an example to see the question it answers. Compare the expected outcome with the decision under your saved settings.</p>
+        </aside>}
+      </div>
+      <small>Each check adds a browser record. Editing local rules clears the latest results here. The Archive keeps 120 recent records and any older unresolved wallet requests. Examples cannot certify a wallet or contract.</small>
+    </div>
+  </section>;
 }

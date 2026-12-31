@@ -174,7 +174,7 @@ fun revoked_agent_cannot_propose() {
 }
 
 #[test]
-fun agent_proposes_and_executes_within_cap() {
+fun agent_proposes_and_owner_executes_within_cap() {
     let mut scenario = ts::begin(OWNER);
     setup_funded_vault(&mut scenario, 2_000_000_000);
     ts::next_tx(&mut scenario, AGENT);
@@ -185,7 +185,7 @@ fun agent_proposes_and_executes_within_cap() {
         assert!(citadel::nonce_counter(&vault) == 1, 0);
         ts::return_shared(vault);
     };
-    ts::next_tx(&mut scenario, AGENT);
+    ts::next_tx(&mut scenario, OWNER);
     {
         let mut vault = scenario.take_shared<citadel::Vault>();
         let mut proposal = scenario.take_shared<citadel::Proposal>();
@@ -194,6 +194,7 @@ fun agent_proposes_and_executes_within_cap() {
         assert!(citadel::proposal_status(&proposal) == 1, 1);
         assert!(citadel::vault_balance(&vault) == 1_750_000_000, 2);
         assert!(citadel::daily_spent(&vault) == 250_000_000, 3);
+        assert!(citadel::grant_spent(&vault, AGENT) == 250_000_000, 4);
         ts::return_shared(proposal);
         ts::return_shared(vault);
     };
@@ -212,7 +213,7 @@ fun replay_execute_proposal_is_blocked() {
         citadel::propose(&mut vault, RECIPIENT, 250_000_000, c, scenario.ctx());
         ts::return_shared(vault);
     };
-    ts::next_tx(&mut scenario, AGENT);
+    ts::next_tx(&mut scenario, OWNER);
     {
         let mut vault = scenario.take_shared<citadel::Vault>();
         let mut proposal = scenario.take_shared<citadel::Proposal>();
@@ -246,7 +247,7 @@ fun cancelled_proposal_cannot_execute() {
         ts::return_shared(proposal);
         ts::return_shared(vault);
     };
-    ts::next_tx(&mut scenario, AGENT);
+    ts::next_tx(&mut scenario, OWNER);
     {
         let mut vault = scenario.take_shared<citadel::Vault>();
         let mut proposal = scenario.take_shared<citadel::Proposal>();
@@ -295,7 +296,7 @@ fun cross_vault_proposal_execution_is_blocked() {
         citadel::propose(&mut vault_a, RECIPIENT, 100_000_000, c, scenario.ctx());
         ts::return_shared(vault_a);
     };
-    ts::next_tx(&mut scenario, AGENT);
+    ts::next_tx(&mut scenario, OWNER);
     {
         let mut vault_b = scenario.take_shared_by_id<citadel::Vault>(vault_b_id);
         let mut proposal = scenario.take_shared<citadel::Proposal>();

@@ -1,0 +1,69 @@
+.gl-credit-list > * {
+  display:grid;
+  grid-template-columns:1.15fr 1fr 1fr 1fr 1fr 1fr 15px;
+  align-items:center;
+  gap:12px;
+  text-align:right;
+  padding:14px 8px;
+}
+.gl-credit-labels{color:var(--muted);font-size:12px;padding-top:0}
+.gl-credit-list > * > :first-child{text-align:left}
+.gl-credit-list a{border-top:1px solid var(--line);color:var(--text)}
+.gl-credit-list a:hover,.gl-credit-list a:focus-visible{background:var(--soft)}
+.gl-credit-list strong{display:flex;align-items:center;gap:10px}
+.gl-credit-list strong .gl-coin{flex:none}
+.gl-credit-list span>i{display:block;width:70px;max-width:100%;height:3px;margin:5px 0 0 auto;background:var(--line-strong);border-radius:3px}
+.gl-credit-list i>i{display:block;height:100%;border-radius:3px;background:var(--ice)}
+.gl-credit-list [data-tone=warn] i>i{background:var(--amber)}
+.gl-credit-list a>svg{color:var(--muted)}
+.gl-rate-chart{padding:12px 10px;background:var(--bg);border-radius:8px}
+.gl-rate-chart svg{width:100%;display:block}
+.gl-rate-chart text{font:11px var(--font);fill:var(--muted)}
+.glacier .gl-rate-chart input[type=range]{display:block;margin:0 auto;width:90%;accent-color:var(--ice);cursor:pointer;min-height:26px;padding:0}
+.gl-supply{display:grid;gap:13px;padding:15px;background:var(--bg);border-radius:10px}
+.gl-supply .gl-facts{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:34px}
+.gl-supplier-scan{display:grid;gap:13px;align-content:start}
+.gl-supplier-scan progress{display:block;width:100%;height:8px;accent-color:var(--teal)}
+.gl-credit-stress{background:var(--bg);padding:15px;border-radius:9px;display:grid;gap:10px}
+.glacier .gl-credit-stress input[type=range]{width:100%;padding:0;accent-color:var(--ice);cursor:pointer}
+.gl-panel .gl-borrower-metrics .gl-metric{flex-basis:200px}
+.glacier select.gl-reserve-asset{width:154px;cursor:pointer}
+.gl-reserve-rates{width:100%;table-layout:fixed;border-collapse:collapse;text-align:right}
+.gl-reserve-rates caption{text-align:left;color:var(--muted);font-size:12px;padding-bottom:8px}
+.gl-reserve-rates :is(th,td){padding:9px 5px;font-weight:500;border-bottom:1px solid var(--line)}
+.gl-reserve-rates th:first-child{text-align:left;padding-left:0;color:var(--muted)}
+.gl-reserve-rates tr>:last-child{padding-right:0}
+.gl-reserve-rates thead th:not(:first-child),.gl-reserve-rates td strong{color:var(--ice)}
+.gl-reserve-rates thead th:last-child,.gl-reserve-rates td:last-child strong{color:var(--teal)}
+.gl-apr-track{display:block;margin:6px 0 2px auto;max-width:180px;background:var(--line-strong);border-radius:4px}
+.gl-apr-track span{display:block;height:4px;background:var(--ice);border-radius:4px}
+.gl-reserve-rates td:last-child .gl-apr-track span{background:var(--teal)}
+.gl-reserve-gap{padding:13px 16px;border-radius:9px;background:var(--bg)}
+.gl-reserve-gap p{margin-top:5px;font-size:12px;max-width:100ch}
+.gl-reserve-source summary{color:var(--ice);cursor:pointer}
+.gl-reserve-source .gl-source{display:flex}
+.gl-reserve-source code{display:block}
+.gl-reserve-source[open]>:not(summary){margin-top:9px}
+@media(max-width:600px){
+  .glacier select.gl-reserve-asset{width:100%}
+  .gl-reserve-rates{font-size:12px}
+  .gl-reserve-rates :is(th,td){padding-inline:3px}
+  .gl-panel .gl-borrower-metrics{display:grid;grid-template-columns:1fr;row-gap:13px}
+  .gl-panel .gl-borrower-metrics .gl-metric{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 9px;padding:0;border:0}
+  .gl-panel .gl-borrower-metrics .gl-metric strong{font-size:16px;margin:0;text-align:right;letter-spacing:-.02em}
+  .gl-panel .gl-borrower-metrics .gl-metric small{grid-column:1/-1}
+}
+@media(max-width:1100px){
+  .gl-credit-list > *{gap:8px;padding-inline:0;font-size:12px}
+  .gl-credit-list strong{gap:5px}
+  .gl-supply .gl-facts{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:780px){
+  .gl-credit-labels{display:none}
+  .gl-credit-list a{grid-template-columns:repeat(2,minmax(0,1fr));text-align:left;gap:11px 8px;position:relative;padding:16px 2px;font-size:13px}
+  .gl-credit-list a>svg{position:absolute;right:0;top:22px}
+  .gl-credit-list a>strong{grid-column:1/-1;gap:9px;font-size:15px}
+  .gl-credit-list span:before{content:attr(data-title);display:block;font-size:11px;color:var(--muted)}
+  .gl-credit-list span[data-title="Utilization"]{grid-column:1/-1;order:2}
+  .gl-credit-list span>i{width:100%;height:4px}
+}

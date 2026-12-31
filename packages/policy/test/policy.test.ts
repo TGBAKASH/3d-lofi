@@ -78,6 +78,27 @@ describe("amount arithmetic", () => {
   it("adds large values exactly", () => {
     expect(addAmounts("9007199254740993", "1")).toBe("9007199254740994");
   });
+
+  it("bounds single Move amounts while keeping aggregates exact", () => {
+    const max = "18446744073709551615";
+    for (const asset of ["SUI", "USDC", "WAL"]) {
+      expect(toBaseUnits(formatAmount(max, asset), asset)).toBe(max);
+      expect(toBaseUnits(formatAmount(addAmounts(max, "1"), asset), asset)).toBeNull();
+    }
+    expect(addAmounts(max, max)).toBe("36893488147419103230");
+  });
+
+  it("shows the sign of balance changes without accepting negative transfer amounts", () => {
+    expect(formatAmount("-500001", "USDC")).toBe("-0.500001");
+    expect(formatAmount("-1", "SUI")).toBe("-0.000000001");
+    expect(formatAmount("-0", "WAL")).toBe("0");
+    expect(toBaseUnits("-0.5", "SUI")).toBeNull();
+  });
+
+  it("avoids guessing how many decimal places an unknown asset uses", () => {
+    expect(formatAmount("123", "EXAMPLE")).toBe("123 base units");
+    expect(toBaseUnits("1", "EXAMPLE")).toBeNull();
+  });
 });
 
 describe("address normalisation", () => {
@@ -92,6 +113,14 @@ describe("address normalisation", () => {
 });
 
 describe("fingerprint", () => {
+  it("canonicalizes integer padding for the same transfer", () => {
+    const padded = proposal({
+      intent: { action: "transfer", commands: [{ kind: "transfer", asset: "SUI", to: CTX.safeRecipient, amount: "000100000000" }] },
+    });
+    expect(intentFingerprint(padded)).toBe(intentFingerprint(proposal()));
+    expect(run(padded).decision).toBe("ALLOWED");
+  });
+
   it("is stable across transfer ordering", () => {
     const a = proposal({
       intent: {
@@ -129,6 +158,7 @@ describe("happy path", () => {
     expect(d.decision).toBe("ALLOWED");
     expect(d.failures).toHaveLength(0);
     expect(d.riskScore).toBe(0);
+    expect(d.requiresHumanApproval).toBe(false);
   });
 
   it("marks thresholds as needing human approval", () => {
@@ -139,6 +169,8 @@ describe("happy path", () => {
     expect(d.decision).toBe("NEEDS_HUMAN_APPROVAL");
     expect(d.requiresHumanApproval).toBe(true);
     expect(d.failedRuleIds).toContain("HUMAN_APPROVAL");
+    expect(d.failures[0]?.detail).toContain("0.6 SUI");
+    expect(d.failures[0]?.detail).toContain("0.5 SUI");
   });
 });
 
@@ -209,6 +241,22 @@ describe("agent permissions", () => {
 });
 
 describe("spending limits", () => {
+  it("formats the projected total, prior spend and ceiling in the asset's own units", () => {
+    const d = run(proposal(), policy(), {
+      spendHistory: [{ asset: "SUI", amount: "1950000000", at: NOW, proposalId: "prior" }],
+    });
+    const reason = d.failures.find((r) => r.id === "DAILY_LIMIT")?.detail;
+    for (const amount of ["0.1 SUI", "1.95 SUI", "2.05 SUI", "2 SUI"]) expect(reason).toContain(amount);
+  });
+
+  it("reports an unknown allowance if a recent spend cannot be read", () => {
+    const d = run(proposal(), policy(), {
+      spendHistory: [{ asset: "SUI", amount: "unavailable", at: NOW, proposalId: "prior" }],
+    });
+    expect(d.decision).toBe("BLOCKED");
+    expect(d.failedRuleIds).toContain("DAILY_LIMIT");
+  });
+
   it("blocks above the per-transaction ceiling", () => {
     const d = run(proposal({
       intent: { action: "transfer", commands: [{ kind: "transfer", asset: "SUI", to: CTX.safeRecipient, amount: "5000000000" }] },
@@ -300,6 +348,42 @@ describe("allowlists", () => {
 });
 
 describe("integrity and completeness", () => {
+  it("compares the declared amount with the complete transfer total", () => {
+    const leg = { kind: "transfer" as const, asset: "SUI", to: CTX.safeRecipient, amount: "100000000" };
+    const p = proposal({ intent: { action: "transfer", commands: [leg, leg] } });
+    expect(detectMismatches(p)).toEqual([{ field: "amount", declared: "100000000", actual: "200000000" }]);
+    expect(run(p).failedRuleIds).toEqual(["DATA_INTEGRITY"]);
+    p.declared.amount = "0200000000";
+    expect(run(p).decision).toBe("ALLOWED");
+  });
+
+  it("keeps amounts in different assets separate when comparing the declaration", () => {
+    const p = proposal();
+    p.intent.commands.push({ kind: "transfer", asset: "USDC", to: CTX.safeRecipient, amount: "7654321" });
+    expect(detectMismatches(p).map((m) => m.field)).toEqual(["asset"]);
+    expect(run(p).failedRuleIds).toContain("DATA_INTEGRITY");
+  });
+
+  it("distinguishes incomplete instructions from requests awaiting simulation", () => {
+    const p = proposal({ intent: { action: "transfer", commands: [] }, simulation: undefined });
+    const d = run(p);
+    expect(d.decision).toBe("INSUFFICIENT_INFORMATION");
+    expect(d.failedRuleIds).toEqual(["INFO_COMPLETENESS"]);
+    expect(d.ruleResults).toHaveLength(13);
+    expect(d.ruleResults.filter((r) => r.status === "skip")).toHaveLength(10);
+    expect(d.ruleResults.find((r) => r.id === "SIMULATION")?.status).toBe("skip");
+    expect(run(p, policy({ paused: true })).decision).toBe("BLOCKED");
+  });
+
+  it("requires the full transfer declaration and a positive amount", () => {
+    expect(run(proposal({ declared: {}, simulation: undefined })).decision).toBe("INSUFFICIENT_INFORMATION");
+    const zero = proposal({
+      intent: { action: "transfer", commands: [{ kind: "transfer", asset: "SUI", to: CTX.safeRecipient, amount: "000" }] },
+      declared: { action: "transfer", asset: "SUI", amount: "0", recipient: CTX.safeRecipient },
+    });
+    expect(run(zero).decision).toBe("INSUFFICIENT_INFORMATION");
+  });
+
   it("blocks declared/executed mismatch", () => {
     const d = run(proposal({
       declared: { action: "transfer", asset: "SUI", amount: "100000000", recipient: CTX.safeRecipient },

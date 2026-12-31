@@ -1,79 +1,133 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { PolicyDecision, Proposal } from "../../../packages/policy/src/index.ts";
+import { ApiError } from "./http.ts";
+import * as input from "./input.ts";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = join(HERE, "..", "data");
-const DB_FILE = join(DATA_DIR, "archive.json");
+const DEFAULT_FILE = fileURLToPath(new URL("../data/archive.json", import.meta.url));
+const KINDS = ["proposal", "attack", "execution", "tribunal"] as const;
+const MAX_RECORDS = 500;
+const MAX_RECORD_BYTES = 64 * 1024;
 
 export interface StoredEvidence {
   id: string;
-  kind: "proposal" | "attack" | "execution" | "tribunal";
+  kind: typeof KINDS[number];
   createdAt: number;
   title: string;
   summary: string;
-  proposal: Record<string, unknown>;
-  decision: Record<string, unknown>;
+  proposal: Proposal;
+  decision: PolicyDecision;
   txDigest?: string;
   explorerUrl?: string;
+  onChainVault?: string;
   walrusBlobId?: string;
   walrusUrl?: string;
-  source?: string;
+  source: "api";
 }
 
-interface ArchiveFile {
-  version: 1;
-  updatedAt: number;
-  records: StoredEvidence[];
+export function evidenceId(value: unknown): string {
+  const id = input.text(value, "evidence id");
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new ApiError(400, "Invalid evidence id.");
+  return id;
 }
 
-function ensureStore(): ArchiveFile {
-  if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
-  if (!existsSync(DB_FILE)) {
-    const empty: ArchiveFile = { version: 1, updatedAt: Date.now(), records: [] };
-    writeFileSync(DB_FILE, JSON.stringify(empty, null, 2), "utf8");
-    return empty;
+/** A submitted record is a client report. It cannot create an authoritative chain receipt. */
+export function evidence(value: unknown): StoredEvidence {
+  const body = input.object(value, "evidence");
+  const { proposal, decision } = input.review(body);
+  const kind = body.kind === undefined ? "tribunal" : input.oneOf(body.kind, KINDS, "evidence kind");
+  const txDigest = input.optional(body.txDigest, (v) => input.text(v, "transaction digest", 44));
+  if ((kind === "execution" && !txDigest) || (txDigest && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(txDigest))) {
+    throw new ApiError(400, "Invalid transaction digest.");
   }
-  try {
-    const raw = JSON.parse(readFileSync(DB_FILE, "utf8")) as ArchiveFile;
-    if (Array.isArray(raw.records)) return raw;
-  } catch {
-    // Fall back cleanly if corrupted; caller sees empty list instead of crashing.
+  const record: StoredEvidence = {
+    id: evidenceId(body.id), kind, proposal, decision,
+    createdAt: input.optional(body.createdAt, input.timestamp) ?? decision.evaluatedAt,
+    title: input.text(body.title, "evidence title", 180),
+    summary: input.optional(body.summary, (v) => input.text(v, "evidence summary", 600, true)) ?? "",
+    txDigest, explorerUrl: txDigest ? "https://suiscan.xyz/testnet/tx/" + txDigest : undefined,
+    onChainVault: input.optional(body.onChainVault, input.address), source: "api",
+  };
+  if (Buffer.byteLength(JSON.stringify(record)) > MAX_RECORD_BYTES) {
+    throw new ApiError(413, "Evidence exceeds the 64 KiB record limit.");
   }
-  return { version: 1, updatedAt: Date.now(), records: [] };
+  return record;
 }
 
-function saveStore(db: ArchiveFile): void {
-  if (!existsSync(DATA_DIR)) mkdirSync(DATA_DIR, { recursive: true });
-  db.updatedAt = Date.now();
-  const tmp = `${DB_FILE}.tmp`;
-  writeFileSync(tmp, JSON.stringify(db, null, 2), "utf8");
-  renameSync(tmp, DB_FILE);
+function unavailable(): ApiError {
+  return new ApiError(503, "Evidence archive unavailable. Check the local archive before saving again.");
 }
 
-export function listEvidence(query?: string, kind?: string): StoredEvidence[] {
-  const db = ensureStore();
-  let items = db.records;
-  if (kind && kind !== "all") {
-    items = items.filter((r) => r.kind === kind);
+/** Single-process local store. A missing file is empty, an unreadable file is an error. */
+export function createArchive(file = DEFAULT_FILE) {
+  function read(): StoredEvidence[] {
+    try {
+      const stats = statSync(file, { throwIfNoEntry: false });
+      if (!stats) return [];
+      if (!stats.isFile() || stats.size > 40 * 1024 * 1024) throw unavailable();
+      const data = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(file)));
+      if (data?.version !== 1 || !Array.isArray(data.records) || data.records.length > MAX_RECORDS) throw unavailable();
+      input.timestamp(data.updatedAt);
+      const seen = new Set<string>();
+      for (const item of data.records) {
+        // Preserve the original stored object when appending, including historical fields.
+        const { id } = evidence(item);
+        if (seen.has(id) || item.createdAt === undefined) throw unavailable();
+        seen.add(id);
+      }
+      return data.records;
+    } catch {
+      throw unavailable();
+    }
   }
-  if (query && query.trim()) {
-    const q = query.trim().toLowerCase();
-    items = items.filter((r) => JSON.stringify(r).toLowerCase().includes(q));
+
+  function write(records: StoredEvidence[]): void {
+    const temp = file + "." + randomUUID() + ".tmp";
+    try {
+      mkdirSync(dirname(file), { recursive: true });
+      const next = { version: 1, updatedAt: Date.now(), records };
+      writeFileSync(temp, JSON.stringify(next), { encoding: "utf8", flag: "wx", flush: true, mode: 0o600 });
+      renameSync(temp, file);
+    } catch {
+      try { unlinkSync(temp); } catch { /* no temporary file to clean up */ }
+      throw unavailable();
+    }
   }
-  return items;
-}
 
-export function getEvidence(id: string): StoredEvidence | undefined {
-  return ensureStore().records.find((r) => r.id === id);
-}
+  function list(query?: string, kind?: string) {
+    if (kind && kind !== "all") input.oneOf(kind, KINDS, "evidence kind");
+    const q = query?.trim().toLowerCase();
+    return read().filter((item) =>
+      (!kind || kind === "all" || item.kind === kind) && (!q || JSON.stringify(item).toLowerCase().includes(q)));
+  }
 
-export function saveEvidence(entry: StoredEvidence): StoredEvidence {
-  const db = ensureStore();
-  const idx = db.records.findIndex((r) => r.id === entry.id);
-  if (idx >= 0) db.records[idx] = entry;
-  else db.records.unshift(entry);
-  db.records = db.records.slice(0, 500);
-  saveStore(db);
-  return entry;
+  function get(id: string): StoredEvidence | undefined {
+    return read().find((item) => item.id === id);
+  }
+
+  function save(record: StoredEvidence) {
+    const records = read();
+    const existing = records.find((item) => item.id === record.id);
+    if (existing) {
+      if (JSON.stringify(evidence(existing)) !== JSON.stringify(record)) {
+        throw new ApiError(409, "Another review already uses this evidence id.");
+      }
+      return { created: false, record: existing };
+    }
+    write([record, ...records].slice(0, MAX_RECORDS));
+    return { created: true, record };
+  }
+
+  function attach(record: StoredEvidence, blobId: string, url: string): void {
+    const records = read();
+    const stored = records.find((r) => r.id === record.id);
+    if (!stored || JSON.stringify(stored) !== JSON.stringify(record)) throw unavailable();
+    stored.walrusBlobId = blobId;
+    stored.walrusUrl = url;
+    write(records);
+  }
+
+  return { list, get, save, attach };
 }

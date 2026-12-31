@@ -1,0 +1,128 @@
+.app {position:relative;height:100dvh;display:flex;flex-direction:column;overflow:clip}
+.topbar {position:relative;z-index:40;background:#fff;border-bottom:1px solid var(--line);min-height:74px;padding:12px clamp(18px,2.5vw,50px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+.brand-group,.brand-group>a,.topbar-right,.network,.wordmark {display:flex;align-items:center;gap:9px}
+.brand-group>a {color:var(--ink);text-decoration:none}
+.wordmark {font:900 18px var(--font);letter-spacing:-.065em;white-space:nowrap;color:var(--ink)}
+.wordmark i {color:var(--flare);font-style:italic;font-weight:850}
+.network {font:550 12px var(--mono);color:var(--ink);white-space:nowrap}
+.network i,.state-dot {color:#098161}
+.state-dot.halted {color:var(--red)}
+.topbar-right {justify-content:flex-end;gap:24px}
+.mode-switch svg {height:16px;width:16px}
+.wallet-btn-wrap {position:relative}
+.btn.wallet-trigger {min-height:41px;padding:11px 16px;border-radius:25px}
+.wallet-trigger svg:last-child {width:13px;height:13px}
+.wallet-menu {position:absolute;top:calc(100% + 10px);z-index:90;right:0;width:min(320px,90vw);background:#fff;border:1px solid var(--line);color:var(--ink);text-align:left;padding:20px;border-radius:14px;box-shadow:0 16px 60px #0a213a24;font-size:13px}
+.menu-trigger,.sheet-toggle {display:none}
+.nav-drawer {position:fixed;top:0;left:0;bottom:0;max-width:min(92vw,330px);height:100%;max-height:100%;border:none;padding:0;margin:0;color:inherit}
+.nav-drawer>div {padding:20px}
+.nav-drawer::backdrop,.transfer::backdrop {background:#05203687;backdrop-filter:blur(5px)}
+.pause-banner {z-index:3;flex:none;text-align:center;background:#ffe4db;color:#942e22;padding:10px 14px;font-size:13px}
+.pause-banner button {margin-left:12px;text-decoration:underline}
+.ops {display:grid;grid-template-columns:clamp(230px,19vw,300px) minmax(0,1fr);flex:1;min-height:0}
+.ops-sidebar {display:flex;flex-direction:column;gap:25px;overflow:auto;background:#f9fbfd;padding:clamp(16px,1.8vw,33px) 15px;border-right:1px solid var(--line)}
+.side-nav {display:grid;gap:5px}
+.nav-link {display:grid;grid-template-columns:20px 1fr auto;text-align:left;padding:13px 14px;gap:12px;color:var(--text);border-radius:10px}
+.nav-link>svg:first-child {align-self:start;margin-top:2px}
+.nav-link small {margin-top:3px;font-size:11.5px;font-weight:450}
+.nav-link:hover {background:#eaf2f8}
+.nav-link[aria-current=page] {color:white;background:var(--ink)}
+.nav-link[aria-current=page] small {color:#bfd5e8}
+.nav-link[aria-current=page]>svg:first-child {color:#ff8954}
+.nav-link:not([aria-current=page]) .nav-chevron {visibility:hidden}
+.execution-desk-link {margin-top:5px}
+.side-nav a.nav-link {font-weight:600;text-decoration:none;border:1px solid var(--line);background:#edf4f8;grid-template-columns:20px 1fr}
+.side-nav a.nav-link .nav-chevron {display:none}
+.side-nav a.nav-link:hover {text-decoration:none;color:var(--ice);background:#e4eff6}
+.side-nav a.approval-queue-link>svg:first-child {color:#b94115}
+.side-status {margin-top:auto;padding:20px 12px 3px;border-top:1px solid var(--line)}
+.side-status strong {margin-top:4px;display:block;font:700 17px var(--display);letter-spacing:-.02em}
+.progress {height:5px;border-radius:4px;background:#dbe8ef;overflow:hidden;margin-top:9px}
+.progress>span {display:block;height:100%;background:#165b83}
+.ops-main {height:100%;min-height:0;overflow-y:auto;padding:clamp(24px,3vw,50px) clamp(22px,3.5vw,68px);scrollbar-gutter:stable}
+.ops-content {max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.view-gate {max-width:1180px}
+.page-heading h1 {margin-top:9px}
+.page-heading .micro,.lab-content .micro {color:var(--dim)}
+.view-gate .page-heading {display:none}
+.view-error {display:flex;flex-direction:column;align-items:start;gap:10px;padding:28px;color:var(--ink);background:white;border-radius:16px;max-width:420px}
+.citadel-wrap {--sheet:clamp(420px,36vw,580px);position:relative;flex:1;min-height:0;background:#0c2133;isolation:isolate}
+.citadel-canvas {position:absolute;inset:0 var(--sheet) 0 0;display:grid;place-items:center;overflow:hidden;color:white}
+.citadel-canvas canvas {outline:0;touch-action:none}
+.citadel-canvas>div {min-width:0;min-height:0}
+.scene-info,.world-tools {position:absolute;top:26px;z-index:2}
+.scene-info {left:32px;color:white;pointer-events:none;text-shadow:0 2px 15px #11263a80}
+.scene-info .micro {color:#ecf8ff}
+.scene-info h1 {font-size:37px;margin-top:5px;color:#fff}
+.world-tools {right:calc(var(--sheet) + 26px);display:grid;gap:8px}
+.world-tools .icon-button {background:#fff;color:var(--ink);border:0}
+.district-panel {position:absolute;right:0;top:0;bottom:0;width:var(--sheet);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:16px;background:#f0f5f9;border-left:1px solid #d0dfe8;scrollbar-gutter:stable}
+.district-panel>*,.district-panel .panel {flex:none}
+.district-panel .panel {border-radius:12px}
+.district-panel .panel-head,.district-panel .panel-body {padding:17px}
+.district-panel .field-row {grid-template-columns:1fr}
+.district-panel .record-row {grid-template-columns:1fr 18px}
+.district-panel .record-row .pill {grid-row:2;justify-self:start}
+.district-nav {position:absolute;bottom:22px;left:22px;right:calc(var(--sheet) + 22px);display:grid;grid-template-columns:repeat(6,1fr);gap:3px;max-width:780px;margin:auto;z-index:3;padding:6px;background:#0b2337f5;border-radius:14px;border:1px solid #4e6b80;box-shadow:0 7px 34px #07264138}
+.district-btn {display:flex;flex-direction:column;gap:5px;padding:10px 3px;color:#e0ebf2;font-size:12px;border-radius:9px}
+.district-btn:hover {background:#30485e}
+.district-btn[aria-current=page] {background:#fff;color:#112d44}
+.district-btn[aria-current=page] svg {color:#ca4413}
+.world-label {padding:6px 11px;border-radius:6px;font:650 12px var(--font);background:#102c43;color:#f2fbff;white-space:nowrap;pointer-events:none}
+@media(max-width:1100px){
+  .topbar {min-height:64px;gap:9px}
+  .topbar-right {gap:10px}
+  .topbar .network {display:none}
+  .ops-main {padding:26px 22px}
+  .citadel-wrap {--sheet:400px}
+  .district-nav {left:10px;right:calc(var(--sheet) + 10px);gap:1px}
+  .district-btn {font-size:11px}
+}
+@media(max-width:940px){
+  .ops {display:block}
+  .ops-sidebar {display:none}
+  .menu-trigger {display:inline-flex}
+  .citadel-wrap {--sheet:0px;--map:42%}
+  .citadel-canvas {bottom:calc(100% - var(--map))}
+  .district-panel {width:100%;top:var(--map);bottom:70px;border:0;padding:0 14px 14px}
+  .district-nav {bottom:0;left:0;right:0;max-width:none;border:0;border-radius:0;background:var(--ink);min-height:70px}
+  .scene-info {top:16px;left:18px}
+  .scene-info h1 {font-size:25px}
+  .scene-info .micro {font-size:10px}
+  .world-tools {right:14px;top:14px;display:flex}
+  .sheet-toggle {display:flex;justify-content:center;align-items:center;width:100%;padding:8px 0;background:#f0f5f9;font-size:12px;color:var(--muted);z-index:2;position:sticky;top:0;min-height:38px;margin-bottom:-10px}
+  .sheet-toggle:before {content:"";width:24px;height:3px;border-radius:2px;background:#9fbbcd}
+  .citadel-wrap[data-expanded=true] .district-panel {top:0;z-index:3}
+}
+@media(max-width:760px){
+  .brand-group .wordmark span {display:none}
+  .topbar .wordmark svg {width:33px}
+  .topbar {padding:9px 13px}
+  .mode-switch button {padding:7px 10px;font-size:12px}
+  .ops-main {padding:20px 15px 36px;scrollbar-gutter:auto}
+  .wallet-trigger svg:last-child {display:none}
+  .topbar .btn.wallet-trigger {font-size:12px;padding:10px 12px}
+  .ops-content {gap:14px}
+}
+@media(max-width:535px){
+  .topbar {display:flex;justify-content:space-between;min-height:60px;padding:8px 12px}
+  .brand-group {gap:7px}
+  .brand-group .icon-button {border:0;width:32px;min-height:34px}
+  .brand-group .icon-button svg {width:21px;height:21px}
+  .mode-switch button {gap:4px;font-size:11px;padding:8px 9px}
+  .mode-switch svg {display:none}
+  .topbar .btn.wallet-trigger {padding:0;width:40px;height:40px;min-height:0}
+  .topbar .wallet-trigger span {display:none}
+  .topbar .wallet-trigger svg:first-child {width:18px;height:18px}
+  .district-btn {font-size:10px;padding:8px 0}
+  .district-nav {gap:0;padding:5px 3px}
+  .pause-banner {font-size:12px;padding:7px 10px}
+  .ops-main {padding:17px 12px 28px}
+}
+@media(max-height:520px) and (max-width:940px) {
+  .citadel-wrap {--map:34%}
+  .district-panel {bottom:50px}
+  .district-nav {min-height:50px}
+  .district-btn svg {display:none}
+  .scene-info .micro {display:none}
+}

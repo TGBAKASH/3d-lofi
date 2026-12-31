@@ -1,0 +1,33 @@
+.receipt-check {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  padding:clamp(13px,3vw,21px);
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--paper,#f6fafc);
+  color:var(--ink);
+  font-size:14px;
+  container:receipt / inline-size;
+}
+.receipt-check p {margin:0}
+.receipt-check>.btn,.receipt-recover .btn {justify-self:start;white-space:normal;height:auto}
+.receipt-check>strong {font:700 18px/1.25 var(--display);letter-spacing:-.03em}
+.receipt-check .receipt-conclusion {padding-top:6px;color:var(--amber)}
+.receipt-check .receipt-conclusion[data-paid=true] {color:#086552}
+.receipt-prior,.receipt-recover {display:grid;gap:6px}
+.receipt-prior {padding-left:12px;border-left:3px solid var(--ice)}
+.receipt-values {margin:0;font-size:13px;font-variant-numeric:tabular-nums}
+.receipt-values>div {display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;padding:8px 0;border-block-start:1px solid var(--line)}
+.receipt-values dt {color:var(--muted);flex-shrink:0}
+.receipt-values dd {margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere}
+.receipt-parties {padding-bottom:8px;border-bottom:1px solid var(--line)}
+.receipt-parties small {margin:8px 0 4px}
+.receipt-parties .copy-value {width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto}
+.receipt-parties .copy-value [role=status] {grid-column:1/-1}
+.receipt-saved {display:flex;align-items:center;gap:8px;color:#086552}
+@container receipt (max-width:310px) {
+  .receipt-values>div {display:grid;gap:3px}
+  .receipt-values dd {text-align:left}
+  .receipt-check>.btn,.receipt-recover .btn {width:100%}
+}

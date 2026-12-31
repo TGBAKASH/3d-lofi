@@ -1,0 +1,20 @@
+.plan-library .library-inner {grid-template-columns:minmax(0,1fr)}
+.plan-library .library-name {display:grid;gap:5px;font-weight:600}
+.plan-library .library-name small {font-size:11px;font-weight:500;font-variant-numeric:tabular-nums}
+.plan-library .library-actions {gap:7px}
+.plan-library .library-actions .btn {flex:1 auto;padding-inline:9px}
+.plan-library .preview-plan {grid-template-columns:minmax(0,1fr)}
+.plan-library .plan-title {display:block;margin:3px 0;font-size:16px;line-height:1.35}
+.plan-library .preview-plan ol {padding-left:19px}
+.plan-library .preview-plan li+li {margin-top:8px}
+.plan-library .preview-plan li::marker {color:var(--dim)}
+.plan-library .preview-plan .mono {display:block;font-size:12px;color:var(--muted);user-select:all}
+.plan-library .text-action {font-size:12px}
+.plan-library .preview-plan>.text-action {margin-top:-7px;justify-self:start}
+.plan-library .library-entry>button:first-child {flex:1 1 160px}
+.plan-library .library-entry>button:first-child:hover,
+.plan-library .library-entry>button[aria-expanded=true] {color:var(--ice)}
+.plan-library .library-entry>.actions {margin-left:auto}
+.plan-library .plan-notice {border-left:3px solid var(--ice);padding-left:9px;color:var(--ink)}
+.plan-library .alert-banner .text-action {display:flex;margin-top:5px}
+.plan-library .library-entry>button>span {min-width:0}

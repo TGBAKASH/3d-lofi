@@ -1,0 +1,71 @@
+.case-report { display: none }
+
+@media print {
+  @page sale-case {
+    margin: 13mm 13mm 16mm;
+    @bottom-left { content: "LOFI CITADEL   /   Execution rehearsal   /   SUI · USDC"; font: 8pt Arial; color: #435967 }
+    @bottom-right { content: counter(page) "  /  " counter(pages); font: 8pt Arial; color: #435967 }
+  }
+
+  html:has(.case-report), body:has(.case-report), #root:has(.case-report), .risk-screen:has(> .case-report) {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: white;
+    page: sale-case;
+  }
+  .risk-screen:has(> .case-report) > :not(.case-report) { display: none !important }
+  .risk-screen .case-report {
+    display: block;
+    font: 9.5pt/1.35 Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    color: #132b3a;
+    --rule: 0.65pt solid #a7b9c4;
+  }
+  .case-report :is(header, section, tr) { break-inside: avoid }
+  .case-report :is(h1, h2, .report-ledger-title, thead) { break-after: avoid }
+  .case-report p { line-height: inherit; margin-top: 3pt }
+  .case-report h1 { font-size: 22pt; margin-top: 5pt }
+  .case-report h2 { font-size: 13pt; margin: 0 0 4pt; letter-spacing: -.025em }
+  .case-report section, .report-ledger-title { margin: 9pt 0 0; padding-top: 6pt; border-top: var(--rule) }
+  .report-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8pt }
+  .case-report header .report-line { font-size: 8.5pt; border-bottom: 1.5pt solid #163e55; padding-bottom: 5pt }
+  .report-line b { letter-spacing: .08em }
+  .case-report .report-outcome { border: 1pt solid #163e55; padding: 7pt 9pt }
+  .report-outcome :is(h2, strong) { font-size: 15pt; line-height: 1.15; margin: 0 }
+  .report-outcome strong { text-align: right }
+  .report-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4pt 10pt;
+    margin: 5pt 0;
+  }
+  .report-grid dt { color: #435967; font-size: 8.5pt }
+  .report-grid dd { font-weight: bold; font-size: 9pt }
+  .risk-screen .case-report table { table-layout: fixed; width: 100%; font-size: 9pt; border-collapse: collapse }
+  .risk-screen .case-report :is(th, td) {
+    font: inherit;
+    text-align: right;
+    padding: 3pt 2pt;
+    border-bottom: .5pt solid #c4d1d8;
+    letter-spacing: normal;
+    vertical-align: middle;
+  }
+  .risk-screen .case-report thead th { font-size: 8.5pt; font-weight: bold; border-bottom: 1pt solid #597282; color: #304858 }
+  .risk-screen .case-report tr th:first-child { text-align: left; padding-left: 0 }
+  .risk-screen .case-report tr :last-child { padding-right: 0 }
+  .risk-screen .case-report [data-selected=true] > * { font-weight: bold }
+  .report-scenarios th:first-child { width: 16% }
+  .report-stress th:first-child { width: 28% }
+  .report-stress th:last-child { width: 14% }
+  .risk-screen .case-report .report-stress :is(th,td) { font-size: 8.5pt }
+  .report-scenarios thead :is(th:nth-child(2), th:nth-child(3)) { width: 17% }
+  .risk-screen .case-report .report-scenarios td:has(wbr) { font-size: 8.5pt }
+  .report-detail section:first-child { break-after: avoid }
+  .case-report .report-ledger-title { margin-bottom: 6pt }
+  .risk-screen .case-report .report-ledger tr th:first-child { width: 27% }
+  .risk-screen .case-report .report-ledger thead th { font-size: 8pt }
+  .risk-screen .case-report .report-ledger tbody :is(th, td) { padding-block: 2.65pt }
+  .report-ledger thead { display: table-header-group }
+}

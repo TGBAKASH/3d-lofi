@@ -1,5 +1,7 @@
 # Development Log
 
+> This is the initial development history. The current [verified controller](CORE_MODEL_ARCHITECTURE.md), [deployment limitations](DEPLOYMENT.md) and [acceptance checklist](CORE_MODEL_ACCEPTANCE.md) supersede earlier signing instructions and test counts below.
+
 ## Initial State Audited
 - Inherited partial workspace (`@citadel/policy`, `packages/move/citadel` v1 deployed on Testnet, `@citadel/web` primitive-geometry 3D prototype).
 - `apps/api/src` and `tools/blender` were empty; no GLB assets or Yeti models were rendered in the scene; `TribunalPanel` ignored the text instruction input; `ArchivePanel` only logged wallet executions; on-chain vault mutation calls were missing in the UI.

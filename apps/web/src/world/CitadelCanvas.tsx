@@ -1,287 +1,187 @@
-﻿import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
-import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { CitadelScene } from "./CitadelScene";
 import { GlacialSky } from "./GlacialSky";
-import { DISTRICT_CAMERA } from "./layout";
-import type { ShieldMode } from "./ShieldShader";
+import { CameraRig, type CameraState } from "./CameraRig";
+import { SceneTime } from "./SceneTime";
+import { Courtyard, Lighting, Snow } from "./Landscape";
+import { framing } from "./layout";
 import { useCitadel, type AgentId, type District } from "../lib/store";
+import { useCouncilReview } from "../lib/station";
+import { reviewSignals } from "./reviewSignals";
+import { canvasResolution, sceneBudget } from "./sceneBudget";
+import { assetCount, loadScene, type SceneAssets } from "./SceneLoader";
+import "./scene-loader.css";
 
-interface Props {
-  district: District;
-  onSelect: (d: District) => void;
+interface Props extends CameraState {
+  onSelect: (id: District) => void;
+  onGuardian: (id: AgentId) => void;
 }
 
-class CanvasErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; message: string }> {
-  state = { hasError: false, message: "" };
-  static getDerivedStateFromError(err: Error) {
-    return { hasError: true, message: err.message };
-  }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "#8fa6b8", padding: 32, textAlign: "center" }}>
-          <div>
-            <div style={{ fontFamily: "var(--serif)", fontSize: 18, color: "#bfe3f2", marginBottom: 8 }}>3D Viewport Unavailable</div>
-            <div style={{ fontSize: 13 }}>{this.state.message || "Switch to Operations mode to use all security features."}</div>
-          </div>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
+type Failure = "webgl" | "interrupted" | "assets" | "timeout" | "renderer";
+const notices: Record<Failure, string> = {
+  webgl: "WebGL 2 isn’t available in this browser.",
+  interrupted: "The browser lost its graphics connection.",
+  assets: "A model or texture couldn’t load.",
+  timeout: "The map took too long to load.",
+  renderer: "The browser couldn’t draw the map.",
+};
+
+class RendererBoundary extends Component<{ children: ReactNode; failed: () => void }, { failed: boolean }> {
+  state = { failed:false };
+  static getDerivedStateFromError() { return { failed:true }; }
+  componentDidCatch() { this.props.failed(); }
+  render() { return this.state.failed ? null : this.props.children; }
 }
 
-function CameraRig({ district }: { district: District }) {
-  const { camera, size } = useThree();
-  const compact=size.width<=1180;
-  useEffect(()=>{
-    if(!(camera instanceof THREE.PerspectiveCamera)) return;
-    // Put the subject in the visible section above the mobile sheet.
-    if(compact) camera.setViewOffset(size.width,size.height,0,size.height*.28,size.width,size.height);
-    else camera.clearViewOffset();
-  },[camera,compact,size.width,size.height]);
-  const controlsRef = useRef<OrbitControlsImpl>(null);
-  const transitioning = useRef(true);
-  const targetPos = useRef(new THREE.Vector3(...DISTRICT_CAMERA.gate!.pos));
-  const targetLook = useRef(new THREE.Vector3(...DISTRICT_CAMERA.gate!.look));
+function Surface({ ready, lost }: { ready: () => void; lost: () => void }) {
+  const surface = useThree(s => s.gl.domElement);
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    surface.addEventListener("webglcontextlost", lost);
+    return () => surface.removeEventListener("webglcontextlost", lost);
+  }, [surface, lost]);
+  // Fiber can drain a queued demand frame after frameloop changes to
+  // "never". Own the final draw so a hidden tab cannot repaint in that gap.
+  useFrame(({gl,scene,camera}) => {
+    if(document.hidden || gl.getContext().isContextLost())return;
+    gl.render(scene,camera);
+    if (!first.current) return;
+    first.current = false;
+    queueMicrotask(ready);
+  },1);
+  return null;
+}
+
+function AdaptiveQuality({motion}:{motion:boolean}){
+  const [budget]=useState(sceneBudget);
+  const surface=useThree(s=>s.gl.domElement);
+  useFrame((state,dt)=>{
+    const economy=budget.update(dt,motion);
+    const flight=motion && surface.hasAttribute("data-camera-moving");
+    const quality=economy?"economy":"full";
+    if(surface.dataset.quality!==quality) surface.dataset.quality=quality;
+    const dpr=canvasResolution(window.devicePixelRatio,economy,flight);
+    if(state.viewport.dpr!==dpr) state.setDpr(dpr);
+  },-1.5);
+  return null;
+}
+
+function SceneView({ assets, hidden, ready, onReady, onLost, ...props }: Props & {
+  assets: SceneAssets; hidden: boolean; ready: boolean; onReady: () => void; onLost: () => void;
+}) {
+  const { review, paused } = useCouncilReview();
+  const selected=useCitadel(s=>s.worldReview);
+  const signals=reviewSignals(selected,review?.decision,paused);
+  const {shield}=signals;
+  const [initial] = useState(() => framing(props.district, props.overview, props.guardian, 1.1));
+  const animate = props.motion && !hidden && ready;
+  return <Canvas shadows="percentage" frameloop={hidden ? "never" : "demand"} dpr={[1,1.4]}
+    gl={{ antialias: true, powerPreference:"high-performance" }}
+    camera={{position: initial.pos, fov: 46, near:.16, far: 450}}
+    onCreated={({ gl, scene, camera }) => {
+      gl.toneMapping = THREE.ACESFilmicToneMapping;
+      gl.toneMappingExposure = .92;
+      gl.shadowMap.autoUpdate = false;
+      gl.shadowMap.needsUpdate = true;
+      scene.environmentIntensity = .53;
+      camera.lookAt(...initial.look);
+    }}>
+    <color attach="background" args={[0x132a3e]}/>
+    <fog attach="fog" args={props.overview ? [0x496987,101,258] : [0x7396b4,30,185]}/>
+    <Surface ready={onReady} lost={onLost}/>
+    <AdaptiveQuality motion={animate}/>
+    <SceneTime motion={animate}>
+      <GlacialSky alert={(props.district==="tribunal" && !props.overview && shield==="blocked") || shield==="paused"}/>
+      <Lighting view={[props.district,props.overview,props.guardian,shield].join("/")}
+        portrait={props.district==="tribunal" && !!props.guardian && !props.overview}/>
+      <Courtyard textures={assets.textures}/>
+      <CitadelScene {...props} sources={assets.sources} signals={signals} decision={review?.decision}/>
+      <Snow/>
+      <CameraRig {...props} motion={animate}/>
+    </SceneTime>
+  </Canvas>;
+}
+
+function SceneAttempt({ retry, ...props }: Props & { retry: () => void }) {
+  const [assets, setAssets] = useState<SceneAssets>();
+  const [failure, setFailure] = useState<Failure>();
+  const [count, setCount] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [hidden, setHidden] = useState(document.hidden);
+  const onReady = useCallback(() => setReady(true), []);
+  const onLost = useCallback(() => setFailure("interrupted"), []);
 
   useEffect(() => {
-    const c = DISTRICT_CAMERA[district] ?? DISTRICT_CAMERA.gate!;
-    targetPos.current.set(...c.pos);
-    targetLook.current.set(...c.look);
-    if(compact){
-      const center:Record<District,[number,number,number]>={
-        gate:[0,7,1],tribunal:[0,5,-6],treasury:[-25,4,8],redteam:[25,4,8],archive:[-18,4,29],execution:[18,4,29],
-      };
-      targetLook.current.set(...center[district]);
-      targetPos.current.sub(targetLook.current).multiplyScalar(1.45).add(targetLook.current);
-      if(district==='gate')targetPos.current.set(1,29,38);
-    }
-    transitioning.current = true;
-  }, [district,compact]);
-
-  useFrame((_, delta) => {
-    if (!transitioning.current || !controlsRef.current) return;
-    const k = 1 - Math.pow(0.025, delta);
-    camera.position.lerp(targetPos.current, k);
-    controlsRef.current.target.lerp(targetLook.current, k);
-    controlsRef.current.update();
-    if (camera.position.distanceTo(targetPos.current) < 0.15 && controlsRef.current.target.distanceTo(targetLook.current) < 0.15) {
-      transitioning.current = false;
-    }
-  });
-
-  return (
-    <OrbitControls
-      ref={controlsRef}
-      enableDamping
-      dampingFactor={0.06}
-      maxPolarAngle={Math.PI * 0.48}
-      minPolarAngle={Math.PI * 0.12}
-      minDistance={10}
-      maxDistance={95}
-      target={DISTRICT_CAMERA.gate!.look}
-      onStart={() => {
-        transitioning.current = false;
-      }}
-    />
-  );
-}
-
-function Snowfall() {
-  const points = useRef<THREE.Points>(null);
-  const count = 900;
-  const positions = useMemo(() => {
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i += 1) {
-      arr[i * 3] = (Math.random() - 0.5) * 140;
-      arr[i * 3 + 1] = Math.random() * 58;
-      arr[i * 3 + 2] = (Math.random() - 0.5) * 140 + 12;
-    }
-    return arr;
-  }, []);
-  useFrame(({ clock }, delta) => {
-    if (!points.current) return;
-    const t = clock.getElapsedTime();
-    const pos = points.current.geometry.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < count; i += 1) {
-      let y = pos.getY(i) - delta * (1.8 + (i % 5) * 0.25);
-      let x = pos.getX(i) + Math.sin(t * 0.4 + i) * delta * 0.35;
-      if (y < 0) y = 58;
-      if (x > 70) x = -70;
-      pos.setY(i, y);
-      pos.setX(i, x);
-    }
-    pos.needsUpdate = true;
-  });
-  return (
-    <points ref={points}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial color={0xe3f2fc} size={0.22} transparent opacity={0.48} depthWrite={false} />
-    </points>
-  );
-}
-
-function CourtyardGround() {
-  const [albedo, rough, normal] = useMemo(() => {
-    const loader = new THREE.TextureLoader();
-    const load = (p: string, srgb = false) => {
-      const t = loader.load(p);
-      t.wrapS = THREE.RepeatWrapping;
-      t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(14, 14);
-      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-      return t;
-    };
-    return [
-      load("/textures/snow_albedo.png", true),
-      load("/textures/snow_rough.png"),
-      load("/textures/snow_normal.png"),
-    ];
+    const update = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
   }, []);
 
-  const [stoneA, stoneR, stoneN] = useMemo(() => {
-    const loader = new THREE.TextureLoader();
-    const load = (p: string, srgb = false) => {
-      const t = loader.load(p);
-      t.wrapS = THREE.RepeatWrapping;
-      t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(12, 12);
-      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-      return t;
-    };
-    return [
-      load("/textures/basalt_albedo.png", true),
-      load("/textures/basalt_rough.png"),
-      load("/textures/basalt_normal.png"),
-    ];
-  }, []);
+  useEffect(() => {
+    if (hidden || failure || assets) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function open() {
+      // Avoid duplicate network work during Strict Mode effect replay.
+      if (signal.aborted) return;
+      let supported = false;
+      try {
+        const test = document.createElement("canvas").getContext("webgl2");
+        supported = !!test;
+        test?.getExtension("WEBGL_lose_context")?.loseContext();
+      } catch { /* Some browsers disable hardware acceleration entirely. */ }
+      if (!supported) return setFailure("webgl");
+      try {
+        const loaded = await loadScene(signal, setCount);
+        if (!signal.aborted) setAssets(loaded);
+      } catch {
+        if (signal.aborted) return;
+        controller.abort();
+        setFailure("assets");
+      }
+    }
+    queueMicrotask(open);
+    return () => controller.abort();
+  }, [assets, hidden, failure]);
 
-  return (
-    <group>
-      {/* Inner basalt paved fortress courtyard */}
-      <mesh position={[0, -0.02, 10]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[57, 64]} />
-        <meshStandardMaterial
-          map={stoneA}
-          roughnessMap={stoneR}
-          normalMap={stoneN}
-          normalScale={new THREE.Vector2(0.85, 0.85)}
-          roughness={0.82}
-          metalness={0.08}
-          color={0x8094a6}
-        />
-      </mesh>
-      {/* Outer glacial snowfield extending to mountains */}
-      <mesh position={[0, -0.18, 10]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <ringGeometry args={[55, 195, 64]} />
-        <meshStandardMaterial
-          map={albedo}
-          roughnessMap={rough}
-          normalMap={normal}
-          normalScale={new THREE.Vector2(0.65, 0.65)}
-          roughness={0.86}
-          color={0x6d8aa0}
-        />
-      </mesh>
-    </group>
-  );
+  // Time out on stalled progress only. A slow but advancing connection can
+  // continue, and no timer or animation runs while the tab is hidden.
+  useEffect(() => {
+    if (ready || hidden || failure) return;
+    const timer = window.setTimeout(() => setFailure("timeout"), 35_000);
+    return () => clearTimeout(timer);
+  }, [count, assets, hidden, ready, failure]);
+
+  const detail = failure ? notices[failure] : assets ? "Drawing the map" :
+    count ? count + " of " + assetCount + " models and textures" : "Preparing the map";
+  return <>
+    {assets && !failure && <RendererBoundary failed={() => setFailure("renderer")}>
+      <SceneView {...props} assets={assets} hidden={hidden} ready={ready} onReady={onReady} onLost={onLost}/>
+    </RendererBoundary>}
+    {(!ready || failure) && <section className={"scene-loader" + (failure ? " scene-error" : " world-loading")}
+        aria-label="3D map status">
+      <div className="scene-loader-body">
+        <div role={failure ? "alert" : "status"} aria-atomic="true">
+          <strong><i className="stripes"/>{failure ? "3D map unavailable" : "Opening the Citadel"}</strong>
+          {failure && <small>{detail}</small>}
+        </div>
+        {!failure && <>
+          <small>{detail}</small>
+          <progress aria-label="3D models and textures loaded" aria-valuetext={detail}
+            max={assetCount} value={assets ? assetCount : count}/>
+        </>}
+        <div className="scene-loader-actions">
+          {failure && <button onClick={retry}>Retry 3D</button>}
+          <a href={"#ops/" + props.district}>Open Operations</a>
+        </div>
+      </div>
+    </section>}
+  </>;
 }
 
-export function CitadelCanvas({ district, onSelect }: Props) {
-  const paused = useCitadel((s) => s.policy.paused);
-  const tribunal = useCitadel((s) => s.tribunal);
-
-  const stageToAgent: Record<string, AgentId | null> = {
-    glacier: "GLACIER",
-    sentinel: "SENTINEL",
-    router: "ROUTER",
-    ripple: "RIPPLE",
-    archivist: "ARCHIVIST",
-  };
-  const activeAgent = stageToAgent[tribunal.stage] ?? null;
-  const lastDecision = tribunal.decision?.decision ?? null;
-
-  const shieldMode: ShieldMode = paused
-    ? "paused"
-    : tribunal.stage === "router"
-      ? "scanning"
-      : lastDecision === "BLOCKED" || lastDecision === "SIMULATION_FAILED"
-        ? "blocked"
-        : lastDecision === "NEEDS_HUMAN_APPROVAL"
-          ? "approval"
-          : lastDecision === "ALLOWED"
-            ? "allowed"
-            : "idle";
-
-  return (
-    <CanvasErrorBoundary>
-      <Canvas
-        shadows
-        dpr={[1, 1.4]}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
-        camera={{ position: DISTRICT_CAMERA.gate!.pos, fov: 44, near: 0.2, far: 480 }}
-        onCreated={({ gl }) => {
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.08;
-        }}
-      >
-        <color attach="background" args={[0x070d14]} />
-        <GlacialSky alert={shieldMode === "blocked" || paused} />
-        <fog attach="fog" args={[0x0c1622, 62, 185]} />
-
-        {/* Crisp procedural studio reflections for titanium, brass, obsidian & glacier ice */}
-        <Environment resolution={128} frames={1} environmentIntensity={0.65}>
-          <Lightformer form="ring" intensity={2.2} position={[0, 18, 0]} rotation={[Math.PI / 2, 0, 0]} scale={26} color="#a9d4f5" />
-          <Lightformer form="rect" intensity={1.8} position={[20, 10, 16]} rotation={[0, -Math.PI / 3, 0]} scale={[20, 8, 1]} color="#d8eefc" />
-          <Lightformer form="rect" intensity={1.1} position={[-22, 8, -14]} rotation={[0, Math.PI / 3, 0]} scale={[18, 8, 1]} color="#3a7aa8" />
-        </Environment>
-
-        {/* Glacial Noir three-point atmospheric lighting */}
-        <hemisphereLight args={[0x9ec8e8, 0x0b121a, 0.72]} />
-        <directionalLight
-          position={[32, 54, 28]}
-          intensity={1.65}
-          color={0xdbeeff}
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-65}
-          shadow-camera-right={65}
-          shadow-camera-top={65}
-          shadow-camera-bottom={-65}
-          shadow-camera-near={5}
-          shadow-camera-far={160}
-          shadow-bias={-0.0005}
-        />
-        <directionalLight position={[-42, 28, -32]} intensity={0.75} color={0x5c96c2} />
-        <directionalLight position={[0, 18, 60]} intensity={0.4} color={0xa2cde8} />
-
-        <Suspense fallback={null}>
-          <CourtyardGround />
-          <CitadelScene
-            active={district}
-            onSelect={onSelect}
-            activeAgent={activeAgent}
-            shieldMode={shieldMode}
-            tribunalStage={tribunal.stage}
-            lastDecision={lastDecision}
-            paused={paused}
-          />
-          <Snowfall />
-          <EffectComposer>
-            <Bloom intensity={0.48} luminanceThreshold={0.75} mipmapBlur />
-            <Vignette eskil={false} offset={0.25} darkness={0.62} />
-          </EffectComposer>
-        </Suspense>
-
-        <CameraRig district={district} />
-      </Canvas>
-    </CanvasErrorBoundary>
-  );
+export function CitadelCanvas(props: Props) {
+  const [attempt, setAttempt] = useState(0);
+  return <SceneAttempt key={attempt} {...props} retry={() => setAttempt(n => n + 1)}/>;
 }

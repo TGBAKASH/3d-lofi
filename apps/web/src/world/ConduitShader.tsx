@@ -1,5 +1,6 @@
-import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import type { Flow } from "./reviewSignals";
+import { useSceneFrame } from "./SceneTime";
 import * as THREE from "three";
 
 /**
@@ -12,16 +13,15 @@ export function EnergyConduit({
   to,
   color = 0x8fb4c9,
   active = false,
-  blocked = false,
-  flowSpeed = 1.0,
+  flow = "rest",
 }: {
   from: [number, number, number];
   to: [number, number, number];
   color?: number;
   active?: boolean;
-  blocked?: boolean;
-  flowSpeed?: number;
+  flow?: Flow;
 }) {
+  const blocked=flow==="stopped";
   const matRef = useRef<THREE.ShaderMaterial>(null);
 
   const geo = useMemo(() => {
@@ -33,25 +33,27 @@ export function EnergyConduit({
     return new THREE.TubeGeometry(curve, 36, active ? 0.14 : 0.085, 8, false);
   }, [from, to, active]);
 
+  useEffect(()=>()=>geo.dispose(),[geo]);
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
       uColor: { value: new THREE.Color(color) },
-      uActive: { value: active ? 1 : 0 },
+      uActive: { value: active ? 1 : .25 },
       uBlocked: { value: blocked ? 1 : 0 },
-      uSpeed: { value: flowSpeed },
+      uSpeed: { value: 0 },
     }),
     [],
   );
 
-  useFrame(({ clock }, delta) => {
+  const target = useMemo(() => new THREE.Color(blocked ? 0xf46b5b :
+    flow==="recorded"?0x4aeedb:flow==="waiting"?0xffb34d:flow==="working"?0xb9eaff:color), [blocked, flow, color]);
+  useSceneFrame((time, delta, motion) => {
     if (!matRef.current) return;
-    matRef.current.uniforms.uTime!.value = clock.getElapsedTime();
-    const targetCol = blocked ? new THREE.Color(0xff2d44) : new THREE.Color(color);
-    (matRef.current.uniforms.uColor!.value as THREE.Color).lerp(targetCol, Math.min(1, delta * 5));
-    matRef.current.uniforms.uActive!.value = active ? 1.0 : 0.25;
+    matRef.current.uniforms.uTime!.value = time;
+    (matRef.current.uniforms.uColor!.value as THREE.Color).lerp(target, motion ? Math.min(1, delta * 5) : 1);
+    matRef.current.uniforms.uActive!.value = flow!=="rest" ? 1.0 : active ? .48 : .18;
     matRef.current.uniforms.uBlocked!.value = blocked ? 1.0 : 0.0;
-    matRef.current.uniforms.uSpeed!.value = flowSpeed;
+    matRef.current.uniforms.uSpeed!.value = flow==="working"?1:0;
   });
 
   const vertexShader = /* glsl */ `
@@ -71,12 +73,12 @@ export function EnergyConduit({
     varying vec2 vUv;
 
     void main() {
-      float pulse = pow(0.5 + 0.5 * sin((vUv.x * 16.0 - uTime * 3.8 * uSpeed)), 4.0);
+      float pulse = mix(0.43, pow(0.5 + 0.5 * sin(vUv.x * 16.0 - uTime * 3.8), 4.0), uSpeed);
       // When blocked, fracture the beam halfway along its path!
-      float cutoff = mix(1.0, smoothstep(0.52, 0.44, vUv.x), uBlocked);
+      float cutoff = mix(1.0, 1.0 - smoothstep(0.44, 0.52, vUv.x), uBlocked);
       float intensity = (0.35 + pulse * 1.45) * uActive * cutoff;
       if (uBlocked > 0.5 && abs(vUv.x - 0.48) < 0.05) {
-        intensity += 2.2 * (0.5 + 0.5 * sin(uTime * 18.0));
+        intensity += 1.2;
       }
       vec3 col = uColor * intensity;
       gl_FragColor = vec4(col, clamp(intensity * 0.85, 0.08, 0.96));

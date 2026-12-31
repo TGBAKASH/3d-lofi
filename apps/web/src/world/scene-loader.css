@@ -1,0 +1,44 @@
+.citadel-canvas .scene-loader {
+  grid-area:1/1;
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  max-width:none;
+  z-index:1;
+  padding:12px 12px 92px;
+  text-align:center;
+  color:#fff;
+  background:radial-gradient(ellipse at 50% 80%, #24465f, #0f2c45);
+}
+
+.scene-loader-body {width:min(100%,320px);font:400 14px/1.4 var(--font);letter-spacing:normal}
+.scene-loader-body strong {display:flex;align-items:center;justify-content:center;gap:9px;font:650 23px/1.2 var(--display);letter-spacing:-.035em}
+.scene-loader-body strong i {margin:0}
+.scene-loader-body small,.world-loading .scene-loader-body small {display:block;color:#d3e7f6;font:400 14px var(--font);margin:8px 0 12px}
+.scene-loader progress {display:block;appearance:none;width:86%;height:5px;margin:18px auto 10px;border:0;border-radius:5px;background:#49687e}
+.scene-loader progress::-webkit-progress-bar {border-radius:5px;background:#49687e}
+.scene-loader progress::-webkit-progress-value {border-radius:5px;background:#ff9063}
+.scene-loader progress::-moz-progress-bar {border-radius:5px;background:#ff9063}
+.scene-loader-actions {display:flex;gap:16px;align-items:center;justify-content:center}
+.scene-loader-actions :is(a,button) {display:inline-flex;align-items:center;min-height:42px;font-size:14px;font-weight:650}
+.scene-loader-actions a {text-decoration:underline;text-underline-offset:4px;color:#e2eff8}
+.scene-loader-actions a:hover {color:#ffb998}
+.scene-loader-actions button {padding:8px 17px;background:#f8fcff;color:#0a2337;border-radius:10px}
+.scene-loader-actions button:hover {background:#cde7fa}
+.scene-loader-actions :is(a,button):focus-visible {outline:3px solid #ffae85;outline-offset:3px}
+/* Hide controls that require a camera, leaving the district panel and its
+   navigation usable throughout loading and recovery. */
+.citadel-wrap:has(.scene-loader) :is(.world-tools,.map-tools,.map-beacons) {visibility:hidden}
+@media(max-width:940px) {
+  .citadel-canvas .scene-loader {padding:26px 8px 4px}
+  .citadel-wrap[data-expanded=true] .scene-loader {visibility:hidden}
+  .scene-loader-body strong {font-size:19px}
+  .scene-loader-body small,.world-loading .scene-loader-body small {font-size:13px;margin:6px 0}
+  .scene-loader-actions :is(a,button) {min-height:38px;font-size:13px}
+}
+@media(max-height:640px) {
+  .citadel-wrap:has(.scene-loader) .scene-info {visibility:hidden}
+  .citadel-canvas .scene-loader {padding-block:2px}
+  .scene-loader progress {margin:8px auto 2px}
+}

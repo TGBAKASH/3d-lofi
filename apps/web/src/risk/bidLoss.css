@@ -1,0 +1,77 @@
+.bid-loss { scroll-margin-block: 10px }
+.bid-loss .loss-summary {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 20px;
+  border-block: 1px solid var(--edge);
+  padding-block: 16px;
+}
+.loss-summary > div { display: flex; flex-direction: column; align-items: start; gap: 5px }
+.loss-summary strong { font: 650 19px/1.25 var(--display); letter-spacing: -.03em; color: var(--ink) }
+.loss-summary .desk-link { min-height: 24px; text-decoration: underline }
+.bid-loss .loss-heading, .loss-key, .loss-picker { display: flex; align-items: center; gap: 8px }
+.bid-loss .loss-heading { flex-wrap: wrap; justify-content: space-between; font-size: 13px; font-weight: 650 }
+.loss-selector { display: grid; grid-template-columns: minmax(215px, 35%) 1fr; gap: 22px; align-items: center }
+.loss-picker button { flex: none; color: var(--ink); background: var(--pale); height: 38px; width: 34px; border-radius: 7px }
+.loss-picker button:hover:enabled { background: var(--ink); color: #fff }
+.risk-screen .loss-picker select { font: 600 13px var(--mono); padding: 10px 7px; height: 38px }
+.loss-track { display: flex; flex-direction: column; gap: 7px; margin-inline: 4px }
+.loss-cells { height: 18px; padding-inline: 7px; display: flex; justify-content: center; align-items: center; position: relative }
+.loss-cells i { flex: 1; height: 100%; box-shadow: inset 1px 0 white }
+.loss-cells[data-dense=true] i { box-shadow: none }
+.loss-cells i:first-child { border-radius: 4px 0 0 4px }
+.loss-cells i:last-of-type { border-radius: 0 4px 4px 0 }
+.loss-cells i:only-of-type { border-radius: 4px }
+.loss-cells input[type=range] {
+  appearance: none; position: absolute; height: 32px; padding: 0; margin: 0;
+  cursor: ew-resize; background: transparent;
+}
+.loss-cells input[type=range]::-webkit-slider-thumb {
+  appearance: none; height: 26px; width: 14px; background: var(--ink);
+  border: 2px solid white; box-shadow: 0 0 0 1px var(--ink); border-radius: 5px;
+}
+.loss-cells input[type=range]::-moz-range-thumb {
+  box-sizing: border-box; height: 26px; width: 14px; background: var(--ink);
+  border: 2px solid white; box-shadow: 0 0 0 1px var(--ink); border-radius: 5px;
+}
+.loss-key { flex-wrap: wrap; gap: 2px 15px; font-size: 11.5px; color: var(--sub) }
+.loss-key span { display: flex; align-items: center; gap: 5px }
+.loss-key i { height: 9px; width: 12px; border-radius: 1px }
+.bid-loss [data-loss] { background: repeating-linear-gradient(45deg,#526b7e 0 2px,#cbdae4 2px 4px) }
+.bid-loss [data-loss=passes] { background: #08755f }
+.bid-loss [data-loss=shortfall] { background: repeating-linear-gradient(-45deg,#a93620 0 4px,#cf5635 4px 7px) }
+.loss-evidence { padding: 15px 18px; border-radius: 8px; background: #f1f6f8; display: grid; gap: 7px }
+.loss-evidence h3 { font-size: 16px; letter-spacing: -.025em }
+.loss-proof-head, .loss-proof-row {
+  display: grid; grid-template-columns: .85fr .95fr 1.15fr 1.15fr; align-items: center;
+  gap: 8px; padding-block: 7px; border-bottom: 1px solid #d6e3ea;
+}
+.loss-proof-head, .loss-proof-row > span { text-align: right }
+.loss-proof-head { color: var(--sub); font-size: 11.5px }
+.loss-proof-head > span:first-child { text-align: left }
+.loss-proof-row { font-size: 12px }
+.loss-proof-row b { font-weight: 600 }
+.loss-proof-row > span { position: relative; font-family: var(--mono) }
+.loss-proof-row small { font-family: var(--font) }
+.book-instrument .depth-loss-link { display: inline; min-height: 24px; line-height: 1.5; font-size: 12px; color: #9de8e2; text-decoration: underline; text-underline-offset: 3px }
+.book-instrument .depth-loss-link:hover { color: white }
+@media (min-width: 601px) {
+  .loss-proof-row small { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+}
+@media (max-width: 700px) {
+  .loss-selector, .bid-loss .loss-summary { grid-template-columns: 1fr; gap: 13px }
+  .bid-loss .loss-heading { gap: 2px }
+  .loss-summary > div { gap: 2px }
+  .loss-picker button { width: 40px; height: 40px }
+  .risk-screen .loss-picker select { height: 40px; font-size: 16px }
+}
+@media (max-width: 600px) {
+  .loss-evidence { padding: 12px }
+  .loss-proof-head { display: none }
+  .loss-proof-row { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 6px 12px; padding-block: 10px }
+  .loss-proof-row > span:nth-child(2) { display: flex; flex-direction: column; align-items: end }
+  .loss-proof-row > span:nth-child(3) { text-align: left }
+  .loss-proof-row small { font-size: 11px }
+  .loss-proof[data-wide=true] .loss-proof-row { grid-template-columns: 1fr }
+  .loss-proof[data-wide=true] .loss-proof-row > span { align-items: start; text-align: left }
+}

@@ -1,3 +1,4 @@
+import { parseAmount } from "./amounts.ts";
 import type { IntentCommand, Proposal } from "./types.ts";
 
 export function normalizeSuiAddress(address: string): string {
@@ -7,7 +8,7 @@ export function normalizeSuiAddress(address: string): string {
 }
 
 export function isValidSuiAddress(address: string): boolean {
-  return /^0x[0-9a-fA-F]{1,64}$/.test(address.trim());
+  return typeof address === "string" && /^0x[0-9a-f]{1,64}$/i.test(address.trim());
 }
 
 export function shortAddress(address: string, size = 6): string {
@@ -32,7 +33,8 @@ export function hashString(input: string): string {
 
 function canonicalCommand(command: IntentCommand): string {
   if (command.kind === "transfer") {
-    return `transfer|${command.asset}|${normalizeSuiAddress(command.to)}|${command.amount}`;
+    const amount = parseAmount(command.amount)?.toString() ?? command.amount;
+    return `transfer|${command.asset}|${normalizeSuiAddress(command.to)}|${amount}`;
   }
   return `moveCall|${normalizeSuiAddress(command.packageId)}|${command.module}|${command.function}`;
 }
@@ -62,6 +64,7 @@ export interface Mismatch {
  */
 export function detectMismatches(proposal: Proposal): Mismatch[] {
   const mismatches: Mismatch[] = [];
+  if (proposal.intent.commands.length === 0) return mismatches;
   const transfers = proposal.intent.commands.filter((c) => c.kind === "transfer");
   const declared = proposal.declared ?? {};
 
@@ -76,16 +79,23 @@ export function detectMismatches(proposal: Proposal): Mismatch[] {
   }
 
   if (declared.amount) {
-    const amounts = transfers.map((t) => t.amount);
-    if (amounts.length === 0) {
+    // A single declaration describes the total, even when split into legs.
+    // Keep unrelated denominations separate. Asset differences are reported below.
+    const asset = declared.asset ?? transfers[0]?.asset;
+    const amounts = transfers.filter((t) => t.asset === asset).map((t) => parseAmount(t.amount));
+    if (transfers.length === 0) {
       mismatches.push({ field: "amount", declared: declared.amount, actual: "(no transfer in intent)" });
-    } else if (!amounts.every((a) => a === declared.amount)) {
-      mismatches.push({ field: "amount", declared: declared.amount, actual: amounts.join(", ") });
+    } else if (amounts.length > 0 && amounts.every((a) => a !== null)) {
+      const total = amounts.reduce((sum, amount) => sum + amount, 0n);
+      const expected = parseAmount(declared.amount);
+      if (expected !== null && expected !== total) {
+        mismatches.push({ field: "amount", declared: expected.toString(), actual: total.toString() });
+      }
     }
   }
 
   if (declared.asset) {
-    const assets = transfers.map((t) => t.asset);
+    const assets = [...new Set(transfers.map((t) => t.asset))];
     if (!assets.every((a) => a === declared.asset)) {
       mismatches.push({ field: "asset", declared: declared.asset, actual: assets.join(", ") || "(none)" });
     }

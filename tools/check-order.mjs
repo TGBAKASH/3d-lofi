@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import { runBrowserTest } from "./browser-fixture.mjs";
+
+await runBrowserTest("order", async ({page,go,shot,button,field,click,visible,requests}) => {
+  const key = "lofi-citadel-v1";
+  const base = 1_800_000_000_000;
+  const hour = 3_600_000, day = hour*24;
+  const amount = field("Amount in SUI");
+  const order = page.getByRole("region",{name:"Payments in stages"});
+  const rows = order.locator(".stage-results button");
+  const reason = order.locator(".stage-inspection");
+  const labels = () => rows.evaluateAll(list=>list.map(button=>[...button.querySelectorAll(".stage-outcome strong")].map(x=>x.innerText)));
+  const stored = () => page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+  const top = () => page.locator(".ops-main").evaluate(el=>{ el.scrollTop=0; });
+  const capture = async id => {
+    const off = await page.locator(".stage-comparison,.stage-outcome,.stage-results button,.stage-options,.stage-reason,.forecast-modes").evaluateAll(els =>
+      els.filter(el=>el.clientWidth && el.scrollWidth > el.clientWidth+2).map(el=>el.className));
+    await shot(id);
+    assert.deepEqual(off,[],id+" wrapped on small screens");
+  };
+  const at = ms => page.clock.setFixedTime(new Date(base+ms));
+  await at(0);
+  await go("ops/gate");
+  await visible("First opening +2h");
+  assert.equal(await button("Compare order").count(),0);
+  await click("Pause transfers");
+  await click("Resume transfers");
+  const seed = await stored();
+  await click("Try a priority conflict");
+  await click("Jump to opening");
+  await click("Compare order");
+  await visible(/With flexible order, #2 moves from \+8h to now and #1 moves from \+2h to \+8h/);
+  assert.deepEqual(await labels(),[["+2h","+8h"],["+8h","Now"]]);
+  assert.match(await reason.innerText(),/1.05 to 0.55 SUI/);
+  assert.match(await reason.innerText(),/0.55 to 0.05 SUI/);
+  assert.equal(await rows.nth(1).getAttribute("aria-pressed"),"true");
+  await top();
+  await capture("01-conflict");
+  await rows.first().focus();
+  await page.keyboard.press("Space");
+  assert.equal(await amount.inputValue(),"0.95");
+  assert.match(await reason.innerText(),/1.35 to 0.4 SUI/);
+  assert.equal(await rows.first().getAttribute("aria-pressed"),"true");
+  await order.getByText("How the 24-hour estimate works").click();
+  await visible(/0.55 SUI in strict order and 1.05 SUI in flexible order/);
+  await capture("02-explained");
+  await click("At one time");
+  assert.equal(await field("Preview time").inputValue(),"480");
+  await click("Compare order");
+  await click("This browser");
+  await visible(/same requests at the same times/);
+  assert.deepEqual(await labels(),[["Now","Now"],["Now","Now"]]);
+  await click("Sample history");
+  await click("Test another address");
+  assert.deepEqual(await labels(),[["Blocked","Blocked"],["Behind #1","Now"]]);
+  assert.match(await reason.innerText(), /Unapproved recipient/);
+  await capture("03-blocked");
+  await click("Treasury");
+  await amount.fill("0.500");
+  assert.deepEqual(await labels(),[["Now","Now"],["Repeat of #1","Repeat of #1"]]);
+  await rows.nth(1).click();
+  assert.match(await reason.innerText(),/counts the payment only once/);
+  await capture("04-duplicate");
+  await amount.fill("");
+  await visible("Check request 2");
+  assert(await button("Review in Tribunal").isDisabled());
+  await amount.fill("0.95");
+  await order.waitFor();
+  await click("Earlier");
+  assert.deepEqual(await labels(),[["+2h","+8h"],["+8h","Now"]]);
+  await page.setViewportSize({width:390,height:844});
+  await top();
+  await click("Forecast",page.locator(".lab-actions"));
+  await capture("05-phone");
+  await rows.nth(1).click();
+  await reason.evaluate(el=>el.scrollIntoView({block:"center"}));
+  await capture("06-phone-selected");
+  await page.setViewportSize({width:320,height:568});
+  for(let i=3;i<=8;i++){
+    await click("Add request");
+    await amount.fill("0.0"+i);
+  }
+  assert.equal(await rows.count(),8);
+  await amount.fill("18446744073.709551615");
+  await rows.last().evaluate(el=>el.scrollIntoView({block:"center"}));
+  await capture("07-small-eight");
+  assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1 &&
+    document.querySelector(".topbar").getBoundingClientRect().top === 0),"hidden row descriptions must not displace the app header");
+  await click("Remove");
+  assert.equal(await rows.count(),7);
+  await click("Reset example");
+  assert.equal(await order.count(),0);
+  assert.deepEqual(await stored(),seed,"estimates must never persist payments or evidence");
+
+  // A real-time release followed by grant expiry one millisecond later.
+  await page.setViewportSize({width:1366,height:850});
+  const event = base+2*hour+123;
+  const dated = structuredClone(seed);
+  dated.state.spendHistory = [
+    {asset:"SUI",at:event-day,amount:"800000000",proposalId:"earlier"},
+    {asset:"SUI",at:base+8*hour-day,amount:"650000000",proposalId:"later"},
+  ];
+  for(const g of dated.state.policy.agents) g.expiresAt=event+1;
+  await page.evaluate(([key,val])=>localStorage.setItem(key,JSON.stringify(val)),[key,dated]);
+  await page.reload();
+  await click("Try a priority conflict");
+  await click("This browser");
+  await click("Compare order");
+  await visible(/#2 would fit now and #1 would no longer fit/);
+  const [a,b] = await labels();
+  assert.match(a[0], /\.123/);
+  assert.equal(a[1],"Blocked");
+  assert.deepEqual(b,["Blocked","Now"]);
+  await rows.first().click();
+  await visible(/grant expired/);
+  await top();
+  await capture("08-expiring");
+  await page.setViewportSize({width:320,height:640});
+  await rows.first().evaluate(el=>el.scrollIntoView({block:"center"}));
+  await capture("09-expiring-small");
+  await at(event-base);
+  await page.waitForFunction(()=>document.querySelector(".stage-outcome strong")?.innerText==="Now");
+  assert.deepEqual(await labels(),[["Now","Now"],["Blocked","Blocked"]]);
+  await at(event-base+1);
+  await visible(/Neither approach finds a fit/);
+  assert.deepEqual(await labels(),[["Blocked","Blocked"],["Behind #1","Blocked"]]);
+  assert.deepEqual(await stored(),dated);
+
+  await at(0);
+  await page.setViewportSize({width:1366,height:800});
+  await page.evaluate(([key,val])=>localStorage.setItem(key,JSON.stringify(val)),[key,seed]);
+  await page.reload();
+  await click("Try a priority conflict");
+  await click("Compare order");
+  await rows.first().click();
+  await click("Review in Tribunal");
+  await visible("Local review");
+  await visible(/Request 1 from the sample rehearsal/);
+  const state = (await stored()).state;
+  assert.equal(state.evidence.length,1);
+  assert.equal(state.evidence[0].proposal.declared.amount,"950000000");
+  assert.deepEqual(state.spendHistory,[]);
+  assert.deepEqual(state.replayLog,[]);
+  await capture("10-single-review");
+  assert(!requests.some(req=>req.startsWith("POST ") || /SimulateTransaction|ExecuteTransaction|walrus/.test(req)));
+});

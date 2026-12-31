@@ -1,0 +1,28 @@
+# Implementation log
+
+Progress is recorded against the brief. TESTED means the checks described in that row ran. Live acceptance is tracked separately in [QA_MATRIX.md](QA_MATRIX.md).
+
+| Phase | State | Evidence |
+| --- | --- | --- |
+| 0 · Audit and protection | TESTED | 438 file digests verified, 691 tests passed, three workspace typechecks. See BASELINE_AUDIT. |
+| 1 · Research and architecture | TESTED | npm releases, two GraphQL and two gRPC identities, 13 package histories, live object and market responses. See RESEARCH_REGISTER and the SDK matrix. |
+| 2 · Shared data | TESTED | Ten new checks passed for numeric conversion, ownership, network, timing, rate limits, retry, cursor and history behavior. Live Mainnet owner pagination returned 67 objects. Testnet gRPC identity and GraphQL objects both read successfully. |
+| 3 · 1A–1E | TESTED | Two venue catalogs, four managed vaults, direct NFTs, share balances, details, recent events, portfolio and indicative exits. 20 focused data and arithmetic tests passed. Production desktop and mobile browser suite passed with isolated Wallet Standard fixture. Live reads used public accounts. |
+| 4 · 2A–2E | TESTED | Seven calculation tests, live 90/90 daily coverage on one pool, desktop and phone review. Both exports reproduced offline. Lending interest is validated with its protocol in phase 8. |
+| 5 · 3A–3F | TESTED | Nine calculation and SDK comparisons, current and hypothetical strategies, combined stress, browser keyboard/invalid inputs, JSON replay, live DeepBook desk handoff. |
+| 6 · 4A–4F | TESTED | Deterministic market and portfolio rules, wallet-scoped records, and production desktop and phone checks for alert review, outage, recovery and removal. Monitoring runs during a visible browser session. |
+| 7 · 5A–5G | IN PROGRESS | Cetus Testnet fee preview validates the fixed operation, sender, owned position, pool lineage, gas, exact simulated transaction, effects and fee payout. Dual opt-in wallet review (`fee-prepare`, `fee-receipt`, `FeeSettlement.tsx`, `feeWorkflow.ts`, `feeCall.ts`, `readDirectPosition`) is implemented and verified offline with `liquidityFeePreview.test.ts`, `liquidityDirect.test.ts`, `feeWorkflow.test.ts`, `test:glacier` and `test:glacier-fees` (keyless refusal). Real Testnet wallet signing, broadcast and live receipt settlement remain untested. |
+| 8 · 6A–6F | TESTED | [Lending](LENDING_METHODOLOGY.md) covers seven Mainnet DeepBook markets and Suilend comparisons, lender positions, optional history, demand and rate scenarios, verified margin risk, supplier share concentration, price volatility and opt-in Guardian alerts. The 6F research is complete. Actual lending operations remain disabled. |
+| 9 · Integration | IN PROGRESS | Selected margin manager links Lending, Guardian and Overview. Further work remains on integrated comparisons, activity, responsive review and 3D integration. |
+| 10 · QA | NOT STARTED | |
+| 11 · Handoff | NOT STARTED | |
+
+## 29 December 2026 UTC
+
+- DeepBook borrower review passed seven focused tests and the full 791-test workspace suite. Production build and both browser layouts passed. Confirmed that the phone view keeps the observed ratio and distance intact. An unsigned DEEP/USDC observation reproduced the protocol ratio at nine decimal places. A second manager had no debt. Selected evidence expires within 30 seconds.
+- Added a [Suilend comparison](LENDING_METHODOLOGY.md#suilend-comparison) for the seven exact coin types shared with DeepBook. Compared the fixed-point calculation with seven unsigned Mainnet interest events and three published rate events. All matched. The SDK display formula disagreed with five interest updates. Thirteen new tests, 804 workspace tests and both production browser fixtures passed. Reviewed supply, withdrawal, borrow and repay SDK support. All four lending writes remain disabled.
+- Verified all seven comparisons in a production browser with public Mainnet data. Added opt-in margin monitoring, per-address incident history, threshold escalation and recovery across Lending, Guardian and Overview. The 20-second timer passed desktop and phone browser checks. Three new monitoring tests brought the total to 807 passing tests. One earlier concurrent HTTP check reset and passed both the isolated and complete reruns. See [QA](QA_MATRIX.md).
+- Connected the [utilization rule](LENDING_METHODOLOGY.md#utilization-monitoring) to DeepBook and Suilend. Confirmed independent incident handling and recovery, device persistence, Testnet isolation and removal. The live 90-second Mainnet check, desktop and phone checks, production build and 810 tests passed.
+- Added checkpoint-pinned [supplier scans](LENDING_METHODOLOGY.md#supplier-concentration-evidence). All seven public Mainnet tables reconciled exactly, including 6,114 SUI records. The isolated USDC browser showed partial bounds and a verified complete scan. Ten new tests, 820 workspace tests, production build and both layouts passed. Next work is asset volatility. Suilend covers reserves only. Real signing, settlement and deployment remain outside this run.
+- Added [USD price risk](LENDING_METHODOLOGY.md#daily-asset-prices) to the seven lending pool details. Verified six distinct Cetus pools at Mainnet checkpoint 361086989. All seven independent volatility calculations agreed within 0.0000000001 percentage points. A live browser detected 15 thin trading days in the suiUSDe sample and withheld the threshold comparison. Nine new tests, the 829-test regression, production build, desktop and phone passed. The earlier simulation remains unsigned.
+

@@ -1,0 +1,63 @@
+.treasury {
+  container: treasury / inline-size;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));
+  align-items:start;
+  gap:22px;
+}
+.treasury-desk {grid-column:1/-1;display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;
+  border-block:1px solid var(--line);padding:13px 4px;font-size:14px}
+.treasury-desk svg {flex:none}
+.treasury-desk span {display:grid;gap:3px;flex:1}
+.treasury-desk:hover strong {text-decoration:underline;text-underline-offset:3px}
+.treasury-desk small {font-size:12px;color:var(--muted);line-height:1.45}
+.treasury-column>.micro {margin-left:3px}
+.treasury-column .panel-body {font-size:13px}
+.treasury-column .payment-amount {font-size:clamp(25px,3.6cqi,36px);margin:6px 0}
+.treasury-column .payment-amount,.treasury-column .compact-list {font-variant-numeric:tabular-nums}
+.treasury-meter,.treasury-impact,.treasury-editor,.treasury-window {
+  background:#f2f7fa;border-radius:9px;padding:15px;
+}
+.treasury-meter .progress {margin:12px 0 8px;height:6px}
+.treasury-meter .progress>span {background:var(--glacier)}
+.treasury-impact,.treasury-window {display:grid;gap:6px}
+.treasury-impact .text-action {justify-self:start}
+.treasury-column .compact-list>div:first-child {padding-top:0}
+.local-limit-fields {display:flex;flex-wrap:wrap;gap:12px}
+.local-limit-fields .field {flex:1 1 116px;margin:0}
+.local-limit-fields .field:last-child {flex-basis:155px}
+.local-limit-fields input {font-variant-numeric:tabular-nums}
+.treasury-list {list-style:none;padding:0}
+.treasury-list:empty {display:none}
+.treasury-recipient {display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.treasury-recipient:first-child {padding-top:0}
+.treasury-add {display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+.treasury-add .field {flex:1 1 180px}
+.treasury-add .btn {min-height:42px}
+.treasury-guardian {padding:0 0 16px;gap:9px}
+.treasury-column .guardian-row>button {display:grid;grid-template-columns:auto 1fr auto auto}
+.treasury-column .guardian-row>button>.pill {white-space:nowrap}
+.treasury-column .guardian-row>button>span {min-width:0}
+.treasury-column .copy-value {width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto}
+.treasury-column .copy-value>[role=status] {grid-column:1/-1}
+.treasury-raw {display:block;margin:4px 0 10px}
+.vault-dialog {width:min(530px,94vw);max-height:90dvh;overflow:auto;border:1px solid var(--line);
+  color:var(--text);background:var(--panel);padding:22px;border-radius:15px;font-size:14px;overscroll-behavior:contain}
+.vault-dialog::backdrop {background:#071d32a8}
+.vault-dialog .consent {padding:10px 0;border-block:1px solid var(--line)}
+.vault-dialog .address-block {padding:12px}
+.vault-dialog .address-block .mono {font-size:12px}
+.ops-content.view-treasury {max-width:1100px}
+@media(min-width:1070px) {
+  .ops-content .treasury {grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:18px}
+}
+@container treasury (max-width:760px) {
+  .treasury-column .panel-head,.treasury-column .panel-body {padding:17px}
+  .treasury-column .guardian-row>button {gap:8px}
+}
+@container treasury (max-width:370px) {
+  .treasury-column .guardian-row>button {grid-template-columns:auto 1fr auto}
+  .treasury-column .guardian-row>button>.pill {grid-row:2;grid-column:2;justify-self:start}
+  .treasury-add .btn {flex:auto}
+  .treasury-meter,.treasury-window,.treasury-impact {padding:12px}
+}

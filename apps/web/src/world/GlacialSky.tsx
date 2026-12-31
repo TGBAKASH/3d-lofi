@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useSceneFrame } from "./SceneTime";
 import * as THREE from "three";
 
 /**
@@ -18,19 +18,20 @@ export function GlacialSky({ alert = false }: { alert?: boolean }) {
     [],
   );
 
-  useFrame(({ clock }, delta) => {
+  useSceneFrame((time, delta, motion) => {
     if (!matRef.current) return;
-    matRef.current.uniforms.uTime!.value = clock.getElapsedTime();
+    matRef.current.uniforms.uTime!.value = time;
     const target = alert ? 1 : 0;
     const cur = matRef.current.uniforms.uAlert!.value as number;
-    matRef.current.uniforms.uAlert!.value = cur + (target - cur) * Math.min(1, delta * 3.0);
+    matRef.current.uniforms.uAlert!.value = motion ? cur + (target - cur) * Math.min(1, delta * 3) : target;
   });
 
   const vertexShader = /* glsl */ `
     varying vec3 vDir;
     void main() {
       vDir = normalize(position);
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+      gl_Position.z = gl_Position.w;
     }
   `;
 
@@ -55,39 +56,44 @@ export function GlacialSky({ alert = false }: { alert?: boolean }) {
 
     void main() {
       vec3 d = normalize(vDir);
-      float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
-
-      vec3 zenith = mix(vec3(0.018, 0.030, 0.052), vec3(0.065, 0.018, 0.028), uAlert);
-      vec3 horizon = mix(vec3(0.070, 0.118, 0.165), vec3(0.145, 0.042, 0.056), uAlert);
-      vec3 col = mix(horizon, zenith, smoothstep(0.45, 0.92, h));
-
-      // Subtle moon/glacial atmospheric glow off-axis
-      vec3 moonDir = normalize(vec3(0.38, 0.30, -0.87));
-      float moonGlow = pow(max(dot(d, moonDir), 0.0), 10.0) * 0.24;
-      float moonDisc = smoothstep(0.9990, 0.9995, dot(d, moonDir));
-      col += mix(vec3(0.45, 0.68, 0.88), vec3(0.85, 0.45, 0.50), uAlert) * moonGlow;
-      col += vec3(0.86, 0.94, 1.0) * moonDisc * 1.1;
+      vec3 zenith = mix(vec3(.014,.043,.111),vec3(.098,.032,.086),uAlert);
+      vec3 horizon = mix(vec3(.41,.56,.68),vec3(.64,.37,.35),uAlert);
+      vec3 col = mix(horizon,zenith,smoothstep(-.10,.36,d.y));
+      vec3 moonDir = normalize(vec3(.196,.199,-.97));
+      float radius = length(d-moonDir);
+      float halo = .22*exp(-radius*7.4) + .19*exp(-radius*24.);
+      col += mix(vec3(.55,.74,1.), vec3(.94,.52,.48), uAlert)*halo;
 
       // Restrained Aurora Borealis curtains above horizon
       if (d.y > 0.04) {
-        vec2 uv = d.xz / (d.y + 0.28);
-        float ribbon1 = noise(vec2(uv.x * 0.9 + uTime * 0.03, uv.y * 0.6 - uTime * 0.015));
-        float ribbon2 = noise(vec2(uv.x * 1.6 - uTime * 0.022, uv.y * 1.1 + 4.2));
-        float band = exp(-pow((d.y - 0.34 - ribbon1 * 0.14) * 5.2, 2.0));
-        float curtain = smoothstep(0.36, 0.82, ribbon1 * 0.6 + ribbon2 * 0.4) * band;
-        vec3 auroraCol = mix(vec3(0.14, 0.62, 0.68), vec3(0.42, 0.78, 0.94), ribbon2);
-        auroraCol = mix(auroraCol, vec3(0.75, 0.18, 0.26), uAlert * 0.8);
-        col += auroraCol * curtain * 0.28;
-      }
+        float azimuth = atan(d.x,-d.z);
+        float wave = sin(azimuth*7.+uTime*.088)*.041 + sin(azimuth*15.-uTime*.046)*.018;
+        float base = .192 + wave + .032*noise(vec2(azimuth*12.,uTime*.03));
+        float strands = noise(vec2(azimuth*95.+uTime*.14,d.y*4.));
+        float width = .037+.088*strands;
+        float curtain = smoothstep(-.027,.009,d.y-base)*(1.-smoothstep(.0,width,d.y-base));
+        float secondary = exp(-abs(d.y-base-.057)*43.);
+        vec3 light = mix(vec3(.09,.64,.55),vec3(.36,.53,.88),smoothstep(base,base+.076,d.y));
+        col += mix(light,vec3(.81,.20,.32),uAlert*.64)*(.33*curtain+.09*secondary)*(.48+.52*strands);
 
-      // Crisp subtle starfield
-      if (d.y > 0.06) {
-        vec2 sg = floor(d.xz / (d.y + 0.15) * 140.0);
-        float st = hash(sg);
-        if (st > 0.996) {
-          float twinkle = 0.6 + 0.4 * sin(uTime * 1.8 + st * 900.0);
-          col += vec3(0.78, 0.88, 1.0) * twinkle * smoothstep(0.06, 0.32, d.y) * 0.65;
-        }
+        // One analytic point in a few angular cells. A round footprint and
+        // derivative-based feathering keep the stars sharp at small sizes.
+        vec2 cell = vec2(azimuth,asin(clamp(d.y,-1.,1.))) * 85.;
+        float random = hash(floor(cell));
+        vec2 offset = fract(vec2(random*53.,random*731.))*.74+.13;
+        float size = .04+.068*fract(random*471.);
+        float aa = min(.105,.55*fwidth(cell.x));
+        float star = 1.-smoothstep(size-aa,size+aa,length(fract(cell)-offset));
+        float flicker = .82+.18*sin(uTime*.91+random*72.);
+        col += vec3(.83,.9,1.) * step(.91,random)*star*flicker*smoothstep(.084,.27,d.y);
+      }
+      if(radius<.039){
+        vec2 p = (d.xy-moonDir.xy)/.035;
+        float maria = noise(p*3.5)+.44*noise(p*8.7)+.17*noise(p*23.);
+        float terrain = smoothstep(.42,.99,maria);
+        float rim = smoothstep(.7,1.,radius/.035);
+        vec3 moon = mix(vec3(.99,.975,.91),vec3(.77,.827,.887),terrain*.67+rim*.25);
+        col = mix(col,moon,1.-smoothstep(.034,.036,radius));
       }
 
       gl_FragColor = vec4(col, 1.0);
@@ -95,7 +101,7 @@ export function GlacialSky({ alert = false }: { alert?: boolean }) {
   `;
 
   return (
-    <mesh scale={[-1, 1, 1]}>
+    <mesh frustumCulled={false} renderOrder={100}>
       <sphereGeometry args={[240, 48, 28]} />
       <shaderMaterial
         ref={matRef}

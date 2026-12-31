@@ -9,13 +9,57 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace @citadel/web",
+    "preview:local": "node tools/preview-local.mjs",
     "api": "npm run dev --workspace @citadel/api",
-    "build": "npm run build --workspace @citadel/policy && npm run build --workspace @citadel/web",
-    "test": "npm run test --workspace @citadel/policy",
-    "typecheck": "npm run typecheck --workspace @citadel/policy && npm run typecheck --workspace @citadel/api && npm run typecheck --workspace @citadel/web"
+    "build": "npm run typecheck && npm run build --workspace @citadel/web",
+    "test": "npm run test --workspaces --if-present",
+    "test:models": "node tools/optimize-models.mjs --check",
+    "test:browser": "node tools/browser-suite.mjs",
+    "test:glacier": "node tools/check-glacier.mjs",
+    "test:glacier-fees": "node tools/check-glacier-fees.mjs",
+    "test:control": "node tools/check-control.mjs",
+    "test:verify": "node tools/check-verify.mjs",
+    "review:check": "node tools/review-export.mjs",
+    "test:team-review": "node tools/check-team-review.mjs",
+    "test:public-read": "node tools/testnet-read.mjs",
+    "test:workflow": "node tools/check-workflow.mjs",
+    "test:draft-undo": "node tools/check-draft-undo.mjs",
+    "test:timing": "node tools/check-timing.mjs",
+    "test:order": "node tools/check-order.mjs",
+    "test:consent": "node tools/check-consent.mjs",
+    "test:library": "node tools/check-library.mjs",
+    "test:examples": "node tools/check-examples.mjs",
+    "test:world": "node tools/check-world.mjs",
+    "test:citadel-art": "node tools/check-citadel-art.mjs",
+    "test:sale-risk": "node tools/check-sale-risk.mjs",
+    "test:portrait": "node tools/check-portrait.mjs",
+    "test:scene-load": "node tools/check-scene-load.mjs",
+    "test:stations": "node tools/check-stations.mjs",
+    "test:instruments": "node tools/check-instruments.mjs",
+    "test:map": "node tools/check-map.mjs",
+    "test:recovery": "node tools/check-recovery.mjs",
+    "test:rules": "node tools/check-rules.mjs",
+    "test:wallet": "node tools/check-wallet.mjs",
+    "test:receipts": "node tools/check-receipts.mjs",
+    "test:instructions": "node tools/check-instructions.mjs",
+    "test:paste": "node tools/check-paste.mjs",
+    "test:soak": "node tools/check-soak.mjs",
+    "test:vault-capacity": "node tools/check-vault-capacity.mjs",
+    "test:navigation": "node tools/check-navigation.mjs",
+    "test:execution-instrument": "node tools/check-execution-instrument.mjs",
+    "test:depth-resilience": "node tools/check-depth-resilience.mjs",
+    "test:depth-instrument": "node tools/check-depth-instrument.mjs",
+    "test:sale-comparison": "node tools/check-sale-comparison.mjs",
+    "test:comparison": "node tools/check-comparison.mjs",
+    "test:desk": "node tools/check-desk.mjs",
+    "test:council": "node tools/check-council.mjs",
+    "test:case-print": "node tools/check-case-print.mjs",
+    "test:handoff": "node tools/check-handoff.mjs",
+    "test:fixtures": "node --test tools/sui-fixture.test.mjs",
+    "typecheck": "npm run typecheck --workspace @citadel/policy && npm run typecheck --workspace @citadel/liquidity && npm run typecheck --workspace @citadel/api && npm run typecheck --workspace @citadel/web"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "dependencies": {
     "@mysten/dapp-kit-react": "^3.0.6",
@@ -23,6 +67,7 @@
     "@tanstack/react-query": "^5.108.9"
   },
   "devDependencies": {
+    "meshoptimizer": "^1.1.1",
     "playwright-core": "^1.66.1"
   }
 }

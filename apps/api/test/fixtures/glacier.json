@@ -1,0 +1,1307 @@
+{
+  "information": "Public Sui and market captures 2026-12-28 UTC. Anonymized owner. Public object IDs, BCS events, types and balances unchanged. Truncated quote history. Fixtures only.",
+  "raw": {
+    "cetus": {
+      "nft": {
+        "id": "0x192949a245f985adf929d072d8185b44475c0f729aa6fa61384bbdfbf46eaf7e",
+        "version": "529522316",
+        "type": "0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::position::Position",
+        "owner": "0x3333333333333333333333333333333333333333333333333333333333333333",
+        "shared": false,
+        "fields": {
+          "id": "0x192949a245f985adf929d072d8185b44475c0f729aa6fa61384bbdfbf46eaf7e",
+          "pool": "0xb8d7d9e66a60c239e7a60110efcf8de6c705580ed924d0dde141f4a0e2c90105",
+          "index": "539197",
+          "coin_type_a": "dba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC",
+          "coin_type_b": "0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+          "tick_lower_index": {
+            "bits": 55740
+          },
+          "tick_upper_index": {
+            "bits": 66000
+          },
+          "liquidity": "5057520"
+        },
+        "source": {
+          "label": "Sui GraphQL · mainnet",
+          "quality": "chain",
+          "fetchedAt": 1798473824701,
+          "observedAt": 1798473830009,
+          "checkpoint": 360916143,
+          "expiresAt": 1798473944701
+        },
+        "lastTx": "3Cb8i298iysxKbtbLDj9s2jFSVYZzyiYNLahcktjmJCW",
+        "lastMutation": 1744490365632
+      },
+      "pool": {
+        "id": "0xb8d7d9e66a60c239e7a60110efcf8de6c705580ed924d0dde141f4a0e2c90105",
+        "version": "1164236475",
+        "type": "0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::pool::Pool<0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC,0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI>",
+        "shared": true,
+        "fields": {
+          "id": "0xb8d7d9e66a60c239e7a60110efcf8de6c705580ed924d0dde141f4a0e2c90105",
+          "coin_a": "1223640876745",
+          "coin_b": "3348909012880401",
+          "tick_spacing": 60,
+          "fee_rate": "2500",
+          "liquidity": "19686538060906215",
+          "current_sqrt_price": "789821559127287136256",
+          "current_tick_index": {
+            "bits": 75142
+          },
+          "fee_growth_global_a": "240611068950871556",
+          "fee_growth_global_b": "115499849124371701657",
+          "fee_protocol_coin_a": "0",
+          "fee_protocol_coin_b": "1435554738",
+          "tick_manager": {
+            "tick_spacing": 60,
+            "ticks": {
+              "id": "0xfdc565e10a59ac7beae3d5c6f22fbdbea89bfcaf91c5b254cbd3d1f72bb10b14",
+              "head": [
+                {
+                  "is_none": false,
+                  "v": "56"
+                },
+                {
+                  "is_none": false,
+                  "v": "440756"
+                },
+                {
+                  "is_none": false,
+                  "v": "440756"
+                },
+                {
+                  "is_none": false,
+                  "v": "440756"
+                },
+                {
+                  "is_none": false,
+                  "v": "487616"
+                },
+                {
+                  "is_none": false,
+                  "v": "487616"
+                },
+                {
+                  "is_none": false,
+                  "v": "487616"
+                },
+                {
+                  "is_none": false,
+                  "v": "494096"
+                },
+                {
+                  "is_none": false,
+                  "v": "494096"
+                },
+                {
+                  "is_none": false,
+                  "v": "494096"
+                },
+                {
+                  "is_none": false,
+                  "v": "515156"
+                }
+              ],
+              "tail": {
+                "is_none": false,
+                "v": "887216"
+              },
+              "level": "11",
+              "max_level": "16",
+              "list_p": "2",
+              "size": "605",
+              "random": {
+                "seed": "11591424438183779295"
+              }
+            }
+          },
+          "rewarder_manager": {
+            "rewarders": [
+              {
+                "reward_coin": "06864a6f921804860930db6ddbe2e16acdf8504495ea7481637a1c8b9a8fe54b::cetus::CETUS",
+                "emissions_per_second": "427007964669202583703703704",
+                "growth_global": "368058608865091807269"
+              },
+              {
+                "reward_coin": "0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+                "emissions_per_second": "352708578816761334139259260",
+                "growth_global": "41477429844311631927"
+              }
+            ],
+            "points_released": "1292671326037891703738728448000000",
+            "points_growth_global": "4131050192866588377",
+            "last_updated_time": "1798473806"
+          },
+          "position_manager": {
+            "tick_spacing": 60,
+            "position_index": "3297172",
+            "positions": {
+              "id": "0x0d1ca2097340c59348e3aacd2bd948ad638e7a3cd070f0fa589e6eb0d4a06e4f",
+              "head": "0x673ee848ff267766f606f2d3db5d25651820d8fe692296098d3e11a924036709",
+              "tail": "0x81f099d2d8c0cbc96d19c74cbe697b0c7bd4dbf14bb5d850b347e3c9f96484a1",
+              "size": "13982"
+            }
+          },
+          "is_pause": false,
+          "index": "3137"
+        },
+        "source": {
+          "label": "Sui GraphQL · mainnet",
+          "quality": "chain",
+          "fetchedAt": 1798473823904,
+          "observedAt": 1798473829257,
+          "checkpoint": 360916140,
+          "expiresAt": 1798473943904
+        },
+        "lastTx": "8r2zTAP2YGrv3SGKTFonGfp117oh9LtLkmkZtaZs1Ps8",
+        "lastMutation": 1798473828338
+      },
+      "events": [
+        {
+          "eventType": "0x45d8b5727430ccbc1202de8fd841ca23d3c49a6ef7968286d6266e1ac2c9b4a3::fetcher_script::FetchPositionFeesEvent",
+          "bcs": "GSlJokX5ha35KdBy2BhbREdcD3KapvphOEu9+/Rur34+NAAAAAAAACRIWQAAAAAA"
+        },
+        {
+          "eventType": "0x996c4d9480708fb8b92aa7acf819fb0497b5ec8e65ba06601cae2fb6db3312c3::fetcher_script::FetchPositionRewardsEvent",
+          "bcs": "AsRdjwAAAAAA9GAVAAAAAAAZKUmiRfmFrfkp0HLYGFtER1wPcpqm+mE4S7379G6vfg=="
+        }
+      ],
+      "tokens": [
+        {
+          "type": "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC",
+          "symbol": "USDC",
+          "decimals": 6,
+          "usd": "1",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471945872,
+            "expiresAt": 1798472065872
+          }
+        },
+        {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+          "symbol": "SUI",
+          "decimals": 9,
+          "usd": "0.5512556047665222",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471945872,
+            "expiresAt": 1798472065872
+          }
+        },
+        {
+          "type": "0x06864a6f921804860930db6ddbe2e16acdf8504495ea7481637a1c8b9a8fe54b::cetus::CETUS",
+          "symbol": "CETUS",
+          "decimals": 9,
+          "usd": "0.012874320087404308",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471945872,
+            "expiresAt": 1798472065872
+          }
+        },
+        {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+          "symbol": "SUI",
+          "decimals": 9,
+          "usd": "0.5512556047665222",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471945872,
+            "expiresAt": 1798472065872
+          }
+        }
+      ]
+    },
+    "turbos": {
+      "nft": {
+        "id": "0xfffea577c61bf1f1e94f44862211d3867254154570142cc816e87a387505e1c4",
+        "version": "21412458",
+        "type": "0x91bfbc386a41afcfd9b2533058d7e915a1d3829089cc268ff4333d54d6339ca1::position_nft::TurbosPositionNFT",
+        "owner": "0x3333333333333333333333333333333333333333333333333333333333333333",
+        "shared": false,
+        "fields": {
+          "id": "0xfffea577c61bf1f1e94f44862211d3867254154570142cc816e87a387505e1c4",
+          "pool_id": "0x2c6fc12bf0d093b5391e7c0fed7e044d52bc14eb29f6352a3fb358e33e80729e",
+          "position_id": "0xbd6c06193bc87c8686f822772eea01eccffa13f43c5efd5f0c5352a2e69e03b1",
+          "coin_type_a": "5d1f47ea69bb0de31c313d7acf89b890dbb8991ea8e03c6c355171f84bb1ba4a::turbos::TURBOS",
+          "coin_type_b": "0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+          "fee_type": "91bfbc386a41afcfd9b2533058d7e915a1d3829089cc268ff4333d54d6339ca1::fee3000bps::FEE3000BPS"
+        },
+        "source": {
+          "label": "Sui GraphQL · mainnet",
+          "quality": "chain",
+          "fetchedAt": 1798473825717,
+          "observedAt": 1798473830956,
+          "checkpoint": 360916147,
+          "expiresAt": 1798473945717
+        },
+        "lastTx": "HpF2zLHD1hgiJwbzJQ4Dq1HHMHfG7JrkjmiKPQ2RBEnv",
+        "lastMutation": 1692333801155
+      },
+      "pool": {
+        "id": "0x2c6fc12bf0d093b5391e7c0fed7e044d52bc14eb29f6352a3fb358e33e80729e",
+        "version": "1164234661",
+        "type": "0x91bfbc386a41afcfd9b2533058d7e915a1d3829089cc268ff4333d54d6339ca1::pool::Pool<0x5d1f47ea69bb0de31c313d7acf89b890dbb8991ea8e03c6c355171f84bb1ba4a::turbos::TURBOS,0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI,0x91bfbc386a41afcfd9b2533058d7e915a1d3829089cc268ff4333d54d6339ca1::fee3000bps::FEE3000BPS>",
+        "shared": true,
+        "fields": {
+          "id": "0x2c6fc12bf0d093b5391e7c0fed7e044d52bc14eb29f6352a3fb358e33e80729e",
+          "coin_a": "155174912406298247",
+          "coin_b": "1840297318737",
+          "protocol_fees_a": "68106320723911",
+          "protocol_fees_b": "1762260900",
+          "sqrt_price": "92754863371819325",
+          "tick_current_index": {
+            "bits": 4294861437
+          },
+          "tick_spacing": 60,
+          "max_liquidity_per_tick": "23012265295255187899058267899625901",
+          "fee": 3000,
+          "fee_protocol": 300000,
+          "unlocked": true,
+          "fee_growth_global_a": "293820118295146101543",
+          "fee_growth_global_b": "147633367838067771",
+          "liquidity": "296819233593985",
+          "tick_map": {
+            "id": "0xd10858195ce4f0607e486c9599fb24190a4b668f3776608a75ad5e06bcfcfb32",
+            "size": "15"
+          },
+          "deploy_time_ms": "1684147319636",
+          "reward_infos": [
+            {
+              "id": "0x25bf65f9525bea678ca5c9af8585026dd6f248facdcec832defbd7b10e41e0a9",
+              "vault": "0x68aef9c16e3ef0179312c611934dc8d3bf2f4957d94c9261fcda91afb773c87c",
+              "vault_coin_type": "5d1f47ea69bb0de31c313d7acf89b890dbb8991ea8e03c6c355171f84bb1ba4a::turbos::TURBOS",
+              "emissions_per_second": "0",
+              "growth_global": "6884521896671768405",
+              "manager": "0x0a475e3bd09b7e38ef8e200dcf81b55630f7f8c93f4465005316002184051ea2"
+            },
+            {
+              "id": "0xe976da577045e909a19a0cda1c4c441bfd92b02e482bf79c4202ae6eef5d5fd2",
+              "vault": "0x013bcfaf4dad59b97e1e3ad63839a53230c92328cc6a015a0eaa45d17e5c637c",
+              "vault_coin_type": "0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+              "emissions_per_second": "0",
+              "growth_global": "37116864014535191",
+              "manager": "0x0a475e3bd09b7e38ef8e200dcf81b55630f7f8c93f4465005316002184051ea2"
+            },
+            {
+              "id": "0x027cc57e6f6e4e0bfdaea4f5d342ea13d529bad5f44d6fd9632697b2415ed224",
+              "vault": "0xe122b7ec3e29af8c48d8fcd810ae037d0cf07f864136cd41645177b6c8649fdb",
+              "vault_coin_type": "5d1f47ea69bb0de31c313d7acf89b890dbb8991ea8e03c6c355171f84bb1ba4a::turbos::TURBOS",
+              "emissions_per_second": "0",
+              "growth_global": "120033244493218072666",
+              "manager": "0x0a475e3bd09b7e38ef8e200dcf81b55630f7f8c93f4465005316002184051ea2"
+            }
+          ],
+          "reward_last_updated_time_ms": "1798473748314"
+        },
+        "source": {
+          "label": "Sui GraphQL · mainnet",
+          "quality": "chain",
+          "fetchedAt": 1798473825730,
+          "observedAt": 1798473830956,
+          "checkpoint": 360916147,
+          "expiresAt": 1798473945730
+        },
+        "lastTx": "GcnkAc9AP2ERdVdYgeoBNMf1gGT4Q9smjyHCSV4rwaQY",
+        "lastMutation": 1798473757188
+      },
+      "child": {
+        "id": "0xbd6c06193bc87c8686f822772eea01eccffa13f43c5efd5f0c5352a2e69e03b1",
+        "tick_lower_index": {
+          "bits": 4294907776
+        },
+        "tick_upper_index": {
+          "bits": 4294910356
+        },
+        "liquidity": "2440527709",
+        "fee_growth_inside_a": "340282366920938463463213632569895573052",
+        "fee_growth_inside_b": "340282366920938463463373800174570080909",
+        "tokens_owed_a": "0",
+        "tokens_owed_b": "0",
+        "reward_infos": [
+          {
+            "reward_growth_inside": "6884521896671768405",
+            "amount_owed": "0"
+          },
+          {
+            "reward_growth_inside": "0",
+            "amount_owed": "0"
+          },
+          {
+            "reward_growth_inside": "0",
+            "amount_owed": "0"
+          }
+        ]
+      },
+      "tokens": [
+        {
+          "type": "0x5d1f47ea69bb0de31c313d7acf89b890dbb8991ea8e03c6c355171f84bb1ba4a::turbos::TURBOS",
+          "symbol": "TURBOS",
+          "decimals": 9,
+          "usd": "0.000013355845765556824",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471945375,
+            "expiresAt": 1798472065375
+          }
+        },
+        {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+          "symbol": "SUI",
+          "decimals": 9,
+          "usd": "0.5512826198112302",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471945375,
+            "expiresAt": 1798472065375
+          }
+        },
+        {
+          "type": "0x5d1f47ea69bb0de31c313d7acf89b890dbb8991ea8e03c6c355171f84bb1ba4a::turbos::TURBOS",
+          "symbol": "TURBOS",
+          "decimals": 9,
+          "usd": "0.000013355845765556824",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471945375,
+            "expiresAt": 1798472065375
+          }
+        },
+        {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+          "symbol": "SUI",
+          "decimals": 9,
+          "usd": "0.5512826198112302",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471945375,
+            "expiresAt": 1798472065375
+          }
+        },
+        {
+          "type": "0x5d1f47ea69bb0de31c313d7acf89b890dbb8991ea8e03c6c355171f84bb1ba4a::turbos::TURBOS",
+          "symbol": "TURBOS",
+          "decimals": 9,
+          "usd": "0.000013355845765556824",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471945375,
+            "expiresAt": 1798472065375
+          }
+        }
+      ]
+    },
+    "test": {
+      "nft": {
+        "id": "0x0afacbbd6c258eb63caf1f4356a5cc9528372d93c749b65b46d00dd310abed8a",
+        "version": "996308586",
+        "type": "0x5372d555ac734e272659136c2a0cd3227f9b92de67c80dc11250307268af2db8::position::Position",
+        "owner": "0x3333333333333333333333333333333333333333333333333333333333333333",
+        "shared": false,
+        "fields": {
+          "id": "0x0afacbbd6c258eb63caf1f4356a5cc9528372d93c749b65b46d00dd310abed8a",
+          "pool": "0xf2a4d4fbcc85d3a42f25c2f9da8428aed86c85ae7a6844d069ff67e7d8292348",
+          "index": "1",
+          "coin_type_a": "3be76f94f0119ea59369c0f58ab066b6d34cdb61fcf9dd47840946091c3eca81::kepzkjv::KEPZKJV",
+          "coin_type_b": "0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+          "tick_lower_index": {
+            "bits": 4294523696
+          },
+          "tick_upper_index": {
+            "bits": 443600
+          },
+          "liquidity": "97508997424"
+        },
+        "source": {
+          "label": "Sui GraphQL · testnet",
+          "quality": "chain",
+          "fetchedAt": 1798473827462,
+          "observedAt": 1798473832674,
+          "checkpoint": 423101606,
+          "expiresAt": 1798473947462
+        },
+        "lastTx": "GQ1dW4s9GQrJcrPwPBSLnW5qCcjwGgAzAfPvVkp8uGnD",
+        "lastMutation": 1788028913652
+      },
+      "pool": {
+        "id": "0xf2a4d4fbcc85d3a42f25c2f9da8428aed86c85ae7a6844d069ff67e7d8292348",
+        "version": "996308586",
+        "type": "0x5372d555ac734e272659136c2a0cd3227f9b92de67c80dc11250307268af2db8::pool::Pool<0x3be76f94f0119ea59369c0f58ab066b6d34cdb61fcf9dd47840946091c3eca81::kepzkjv::KEPZKJV,0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI>",
+        "shared": true,
+        "fields": {
+          "id": "0xf2a4d4fbcc85d3a42f25c2f9da8428aed86c85ae7a6844d069ff67e7d8292348",
+          "coin_a": "980002297375144",
+          "coin_b": "9702000",
+          "tick_spacing": 200,
+          "fee_rate": "10000",
+          "liquidity": "97508997424",
+          "current_sqrt_price": "1835427860916475",
+          "current_tick_index": {
+            "bits": 4294782979
+          },
+          "fee_growth_global_a": "0",
+          "fee_growth_global_b": "0",
+          "fee_protocol_coin_a": "0",
+          "fee_protocol_coin_b": "0",
+          "tick_manager": {
+            "tick_spacing": 200,
+            "ticks": {
+              "id": "0x1ea38ca9e68eddbdf6b2840c2d0e17ef0530d383a12ad2f1fced98d3c3dcfcb2",
+              "head": [
+                {
+                  "is_none": false,
+                  "v": "36"
+                }
+              ],
+              "tail": {
+                "is_none": false,
+                "v": "887236"
+              },
+              "level": "1",
+              "max_level": "16",
+              "list_p": "2",
+              "size": "2",
+              "random": {
+                "seed": "13835337434794171941"
+              }
+            }
+          },
+          "rewarder_manager": {
+            "rewarders": [],
+            "points_released": "0",
+            "points_growth_global": "0",
+            "last_updated_time": "1788028913"
+          },
+          "position_manager": {
+            "tick_spacing": 200,
+            "position_index": "1",
+            "positions": {
+              "id": "0x25ce65e06b661c9134f00dcf94e305f4ac678254e4fa51112abb0987edc3a1a8",
+              "head": "0x0afacbbd6c258eb63caf1f4356a5cc9528372d93c749b65b46d00dd310abed8a",
+              "tail": "0x0afacbbd6c258eb63caf1f4356a5cc9528372d93c749b65b46d00dd310abed8a",
+              "size": "1"
+            }
+          },
+          "is_pause": false,
+          "index": "128"
+        },
+        "source": {
+          "label": "Sui GraphQL · testnet",
+          "quality": "chain",
+          "fetchedAt": 1798473828599,
+          "observedAt": 1798473834234,
+          "checkpoint": 423101613,
+          "expiresAt": 1798473948599
+        },
+        "lastTx": "GQ1dW4s9GQrJcrPwPBSLnW5qCcjwGgAzAfPvVkp8uGnD",
+        "lastMutation": 1788028913652
+      },
+      "tokens": [
+        {
+          "type": "0x3be76f94f0119ea59369c0f58ab066b6d34cdb61fcf9dd47840946091c3eca81::kepzkjv::KEPZKJV",
+          "symbol": "KEPZKJV",
+          "decimals": 9
+        },
+        {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+          "symbol": "SUI",
+          "decimals": 9
+        }
+      ]
+    }
+  },
+  "vault": {
+    "id": "0xde97452e63505df696440f86f0b805263d8659b77b8c316739106009d514c270",
+    "network": "mainnet",
+    "protocol": "cetus",
+    "pool": {
+      "id": "0x871d8a227114f375170f149f7e9d45be822dd003eba225e83c05ac80828596bc",
+      "network": "mainnet",
+      "protocol": "cetus",
+      "a": {
+        "type": "0xbde4ba4c2e274a60ce15c1cfff9e5c42e41654ac8b6d906a57efa4bd3c29f47d::hasui::HASUI",
+        "symbol": "haSUI",
+        "decimals": 9,
+        "usd": "0.5977777433834696",
+        "mark": {
+          "label": "Aftermath · USD marks",
+          "quality": "estimated",
+          "fetchedAt": 1798472011666,
+          "expiresAt": 1798472131666
+        }
+      },
+      "b": {
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+        "symbol": "SUI",
+        "decimals": 9,
+        "usd": "0.5506743313878298",
+        "mark": {
+          "label": "Aftermath · USD marks",
+          "quality": "estimated",
+          "fetchedAt": 1798472011666,
+          "expiresAt": 1798472131666
+        }
+      },
+      "tick": 819,
+      "spacing": 2,
+      "sqrtX64": "19218703023271428587",
+      "price": "1.085447210323770533833378446989388386339845417504715014484286526765031338127641042827",
+      "liquidity": "1966779575848096449",
+      "reserveA": "789084363791484",
+      "reserveB": "2351207748020382",
+      "feePpm": 100,
+      "protocolSharePpm": 200000,
+      "paused": false,
+      "rewards": [
+        {
+          "token": {
+            "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+            "symbol": "SUI",
+            "decimals": 9,
+            "usd": "0.5506743313878298",
+            "mark": {
+              "label": "Aftermath · USD marks",
+              "quality": "estimated",
+              "fetchedAt": 1798472011666,
+              "expiresAt": 1798472131666
+            }
+          },
+          "rawPerSecondX64": "0",
+          "unitsPerSecond": "0"
+        }
+      ],
+      "lastTx": "GkcUr72a1jSn3KzmZtaaoBixuCuPjE59n4r7woQqprH7",
+      "lastMutation": 1798471803106,
+      "source": {
+        "label": "Sui GraphQL · mainnet",
+        "quality": "chain",
+        "fetchedAt": 1798472011103,
+        "observedAt": 1798472016304,
+        "checkpoint": 360908685,
+        "expiresAt": 1798472131103
+      },
+      "deployment": {
+        "origin": "0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb",
+        "expected": "0x276cc3060ce52f746c711627dcc72fb859d75f0f31f6a0ed4cfe0ff32c7fdacd",
+        "published": "0x276cc3060ce52f746c711627dcc72fb859d75f0f31f6a0ed4cfe0ff32c7fdacd",
+        "version": 16,
+        "at": 1795764854403
+      },
+      "warnings": []
+    },
+    "share": {
+      "type": "0x828b452d2aa239d48e4120c24f4a59f451b8cd8ac76706129f4ac3bd78ac8809::lp_token::LP_TOKEN",
+      "symbol": "haSUI-SUI vaultLP Cetus",
+      "decimals": 9
+    },
+    "range": {
+      "lower": 798,
+      "upper": 826,
+      "liquidity": "1754179926976251938",
+      "min": "1.0830661107713924852863314492297415426843542699822764795416078130305628918231452330898",
+      "max": "1.0861027934217943217548996730837700686609442461322120968856797410312697429544061982799",
+      "active": true
+    },
+    "wrapped": "0xeb9e4ecd00277980abdeafafa52173b8fb1e606c6f692ce2c5d273f7d7a9bda2",
+    "deployment": {
+      "origin": "0xd3453d9be7e35efe222f78a810bb3af1859fd1600926afced8b4936d825c9a05",
+      "expected": "0x4127100c0a2beb323f7c15654271623d4b942ecf5f96cb47a6662cb6b366f690",
+      "published": "0x4127100c0a2beb323f7c15654271623d4b942ecf5f96cb47a6662cb6b366f690",
+      "version": 18,
+      "at": 1795770180608
+    },
+    "supply": "278548138792191948",
+    "paused": false,
+    "rebalancing": false,
+    "feeBps": 0,
+    "underlying": [
+      {
+        "token": {
+          "type": "0xbde4ba4c2e274a60ce15c1cfff9e5c42e41654ac8b6d906a57efa4bd3c29f47d::hasui::HASUI",
+          "symbol": "haSUI",
+          "decimals": 9,
+          "usd": "0.5977777433834696",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798472011666,
+            "expiresAt": 1798472131666
+          }
+        },
+        "raw": "508232175965449",
+        "units": "508232.175965449",
+        "usd": "303809.8832634965384262073418504"
+      },
+      {
+        "token": {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+          "symbol": "SUI",
+          "decimals": 9,
+          "usd": "0.5506743313878298",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798472011666,
+            "expiresAt": 1798472131666
+          }
+        },
+        "raw": "2005652600271436",
+        "units": "2005652.600271436",
+        "usd": "1104461.4046507352845420669695928"
+      }
+    ],
+    "source": {
+      "label": "Sui GraphQL · mainnet",
+      "quality": "chain",
+      "fetchedAt": 1798472009828,
+      "observedAt": 1798472014846,
+      "checkpoint": 360908679,
+      "expiresAt": 1798472129828
+    },
+    "warnings": []
+  },
+  "detail": {
+    "network": "mainnet",
+    "source": {
+      "label": "Sui GraphQL · mainnet",
+      "quality": "chain",
+      "fetchedAt": 1798472206041,
+      "observedAt": 1798472211441,
+      "checkpoint": 360909487,
+      "expiresAt": 1798472326041
+    },
+    "warnings": [],
+    "pool": {
+      "id": "0xb8d7d9e66a60c239e7a60110efcf8de6c705580ed924d0dde141f4a0e2c90105",
+      "network": "mainnet",
+      "protocol": "cetus",
+      "a": {
+        "type": "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC",
+        "symbol": "USDC",
+        "decimals": 6,
+        "usd": "1",
+        "mark": {
+          "label": "Aftermath · USD marks",
+          "quality": "estimated",
+          "fetchedAt": 1798472207061,
+          "expiresAt": 1798472327061
+        }
+      },
+      "b": {
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+        "symbol": "SUI",
+        "decimals": 9,
+        "usd": "0.5493301478472423",
+        "mark": {
+          "label": "Aftermath · USD marks",
+          "quality": "estimated",
+          "fetchedAt": 1798472207061,
+          "expiresAt": 1798472327061
+        }
+      },
+      "tick": 75058,
+      "spacing": 60,
+      "sqrtX64": "786536314101963816960",
+      "price": "1.8180177215730909736940855740321232842030778416490965237496679751671990743489004671574",
+      "liquidity": "3402317823973752",
+      "reserveA": "402827844618",
+      "reserveB": "2760346664420440",
+      "feePpm": 2500,
+      "protocolSharePpm": 200000,
+      "paused": false,
+      "rewards": [
+        {
+          "token": {
+            "type": "0x06864a6f921804860930db6ddbe2e16acdf8504495ea7481637a1c8b9a8fe54b::cetus::CETUS",
+            "symbol": "CETUS",
+            "decimals": 9,
+            "usd": "0.01282961428070265",
+            "mark": {
+              "label": "Aftermath · USD marks",
+              "quality": "estimated",
+              "fetchedAt": 1798472207061,
+              "expiresAt": 1798472327061
+            }
+          },
+          "rawPerSecondX64": "427007964669202583703703704",
+          "unitsPerSecond": "0.0231481481481481481481481481642104025553408064297400414943695068359375"
+        },
+        {
+          "token": {
+            "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+            "symbol": "SUI",
+            "decimals": 9,
+            "usd": "0.5493301478472423",
+            "mark": {
+              "label": "Aftermath · USD marks",
+              "quality": "estimated",
+              "fetchedAt": 1798472207061,
+              "expiresAt": 1798472327061
+            }
+          },
+          "rawPerSecondX64": "352708578816761334139259260",
+          "unitsPerSecond": "0.01912037037037037037037037041052600638835201607435010373592376708984375"
+        }
+      ],
+      "lastTx": "3VWuW3DJkykXvJCEe8SHCJg4kxWGvgCEoRo78UHzeRLC",
+      "lastMutation": 1798472210892,
+      "source": {
+        "label": "Sui GraphQL · mainnet",
+        "quality": "chain",
+        "fetchedAt": 1798472206041,
+        "observedAt": 1798472211441,
+        "checkpoint": 360909487,
+        "expiresAt": 1798472326041
+      },
+      "deployment": {
+        "origin": "0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb",
+        "expected": "0x276cc3060ce52f746c711627dcc72fb859d75f0f31f6a0ed4cfe0ff32c7fdacd",
+        "published": "0x276cc3060ce52f746c711627dcc72fb859d75f0f31f6a0ed4cfe0ff32c7fdacd",
+        "version": 16,
+        "at": 1795764854403
+      },
+      "warnings": [],
+      "market": {
+        "label": "Cetus · rolling 24h",
+        "quality": "indexed",
+        "fetchedAt": 1798471524690,
+        "expiresAt": 1798471704690
+      },
+      "tvl": "2779022.35109746172276652",
+      "volume24": "1345409.1622462794",
+      "grossFees24": "3363.522905615258"
+    },
+    "depth": [
+      {
+        "tick": 74040,
+        "liquidity": "164299715626856",
+        "price": "1.6419335572655263581513984053907670872212857834649420924194627794790166723154924070665"
+      },
+      {
+        "tick": 74100,
+        "liquidity": "164553160640258",
+        "price": "1.6518142771002056294224654348586989687775599543116335936207904796083755651077586466934"
+      },
+      {
+        "tick": 74160,
+        "liquidity": "204752569702188",
+        "price": "1.6617544564812346415052273137320899543052684086741998617802338212115457110395005811623"
+      },
+      {
+        "tick": 74220,
+        "liquidity": "204591771739926",
+        "price": "1.6717544532203630716119772900304305880133877255253797416172299401775336422931704412918"
+      },
+      {
+        "tick": 74280,
+        "liquidity": "205753294372073",
+        "price": "1.681814627282556624779347729857047631137979372681109380119454904385623911302186202512"
+      },
+      {
+        "tick": 74340,
+        "liquidity": "205859197112388",
+        "price": "1.6919353407989545157360320893179654630893849071045788629495242007479732048836487335546"
+      },
+      {
+        "tick": 74400,
+        "liquidity": "206873580140826",
+        "price": "1.7021169580799049254766320640014817107781020177976203560494483476786239412610703065444"
+      },
+      {
+        "tick": 74460,
+        "liquidity": "206600246511848",
+        "price": "1.7123598456280789017308195840160506390594155097344903663825861678620761323300992640845"
+      },
+      {
+        "tick": 74520,
+        "liquidity": "214099864577566",
+        "price": "1.72266437215166317539387474430071380330140603501504725421371187813460976432046401723"
+      },
+      {
+        "tick": 74580,
+        "liquidity": "217767643760996",
+        "price": "1.7330309085776323678573408597096829370963796588955762786826392458205549116916808361661"
+      },
+      {
+        "tick": 74640,
+        "liquidity": "222367112349517",
+        "price": "1.7434598280651010669151857643192376646644191874020644215711466307368001003665647576027"
+      },
+      {
+        "tick": 74700,
+        "liquidity": "223508057961901",
+        "price": "1.7539515060187562519392449374751409668603631385429308421793219039910196924688788023373"
+      },
+      {
+        "tick": 74760,
+        "liquidity": "223823688381282",
+        "price": "1.7645063201023705518113112256812231032148637347524330471141423471624928613309888972678"
+      },
+      {
+        "tick": 74820,
+        "liquidity": "223017475631516",
+        "price": "1.775124650252396822053646499274805048477951777484716267784097764485627579735104625855"
+      },
+      {
+        "tick": 74880,
+        "liquidity": "319117398462761",
+        "price": "1.7858068786916445305131991940937600602820788869385999875702843758263749001321449056866"
+      },
+      {
+        "tick": 74940,
+        "liquidity": "319371996427729",
+        "price": "1.7965533899430384438946824501271324778506329795965476621606888218890700587165647760035"
+      },
+      {
+        "tick": 75000,
+        "liquidity": "3402317823973752",
+        "price": "1.8073645708434601104088839381636999707632370381226826862790512969269611073012891187417"
+      },
+      {
+        "tick": 75060,
+        "liquidity": "320020075074507",
+        "price": "1.8182408105576726368149044802287779903320355354861800125597982621872166976862353455483"
+      },
+      {
+        "tick": 75120,
+        "liquidity": "303609176470091",
+        "price": "1.8291825005923292610269655798354981550203141548944912766655475496136699096817422987867"
+      },
+      {
+        "tick": 75180,
+        "liquidity": "295024700194773",
+        "price": "1.8401900348100662246285577535223172749049268928696552085973811453424056675834458538162"
+      },
+      {
+        "tick": 75240,
+        "liquidity": "278443527617298",
+        "price": "1.8512638094436804525092693278825445761082383080151978574857478385431449615818702133862"
+      },
+      {
+        "tick": 75300,
+        "liquidity": "269290001503368",
+        "price": "1.8624042231103925500488327170932038332643983390409356231355059032406079563106445589348"
+      },
+      {
+        "tick": 75360,
+        "liquidity": "263541269813873",
+        "price": "1.8736116768261956312137104569362536845597848479485804588755638735070596201032954103774"
+      },
+      {
+        "tick": 75420,
+        "liquidity": "258492848429452",
+        "price": "1.8848865740202904940566422301384070575224650811747485046654432644973548393274105490584"
+      },
+      {
+        "tick": 75480,
+        "liquidity": "248061929291241",
+        "price": "1.8962293205496076633344296776729151249915173649627712362016256478517816780391927085652"
+      },
+      {
+        "tick": 75540,
+        "liquidity": "236687410714019",
+        "price": "1.907640324713416822845989409831469801332138646457544555153910039363925075935594414848"
+      },
+      {
+        "tick": 75600,
+        "liquidity": "236083803186810",
+        "price": "1.9191199972680241635093861885780955414064347117798166273630403793553108876595812151093"
+      },
+      {
+        "tick": 75660,
+        "liquidity": "213338730093427",
+        "price": "1.9306687514415581761392560454428785044022162850166506566072364814800517925823020574452"
+      },
+      {
+        "tick": 75720,
+        "liquidity": "211333706402412",
+        "price": "1.9422870029488444212047969036534129923912964938421549679936836817415136182942479083909"
+      },
+      {
+        "tick": 75780,
+        "liquidity": "114498288039626",
+        "price": "1.9539751700063698110079187159012053184398420337000914400759171962844588185548846362353"
+      },
+      {
+        "tick": 75840,
+        "liquidity": "111743731267710",
+        "price": "1.965733673347336942927410243855171430507287787003867778390033180059176639137752520947"
+      },
+      {
+        "tick": 75900,
+        "liquidity": "110289668522033",
+        "price": "1.977562936236809025643521713452189328531213796297177697023491010479549713284987114677"
+      },
+      {
+        "tick": 75960,
+        "liquidity": "101926180592252",
+        "price": "1.9894633844869459434977107587719224659511063885174874650110367905519828495347818032857"
+      }
+    ],
+    "interval": "hour",
+    "candles": [
+      {
+        "at": 1798383600000,
+        "price": "1.74755337212092",
+        "volumeUsd": "16954.589630039907"
+      },
+      {
+        "at": 1798387200000,
+        "price": "1.7401966612560698",
+        "volumeUsd": "34567.924649215754"
+      },
+      {
+        "at": 1798390800000,
+        "price": "1.7305354470139298",
+        "volumeUsd": "27049.769215233257"
+      },
+      {
+        "at": 1798394400000,
+        "price": "1.7397856082545797",
+        "volumeUsd": "59475.49194938796"
+      },
+      {
+        "at": 1798398000000,
+        "price": "1.73500541230844",
+        "volumeUsd": "23775.105124203114"
+      },
+      {
+        "at": 1798401600000,
+        "price": "1.75973457137956",
+        "volumeUsd": "55124.78908745571"
+      },
+      {
+        "at": 1798405200000,
+        "price": "1.7571882811",
+        "volumeUsd": "65951.41501527236"
+      },
+      {
+        "at": 1798408800000,
+        "price": "1.7626748367960399",
+        "volumeUsd": "93695.55756811655"
+      },
+      {
+        "at": 1798412400000,
+        "price": "1.76922809880037",
+        "volumeUsd": "143047.53155570384"
+      },
+      {
+        "at": 1798416000000,
+        "price": "1.77148834310499",
+        "volumeUsd": "20116.220488354484"
+      },
+      {
+        "at": 1798419600000,
+        "price": "1.7879716935827499",
+        "volumeUsd": "61663.145380888316"
+      },
+      {
+        "at": 1798423200000,
+        "price": "1.7858702989392499",
+        "volumeUsd": "48557.19201258657"
+      },
+      {
+        "at": 1798426800000,
+        "price": "1.78054524551832",
+        "volumeUsd": "17799.00826418378"
+      },
+      {
+        "at": 1798430400000,
+        "price": "1.78940240556037",
+        "volumeUsd": "53546.60181135504"
+      },
+      {
+        "at": 1798434000000,
+        "price": "1.7994450346669297",
+        "volumeUsd": "7569.165011330481"
+      },
+      {
+        "at": 1798437600000,
+        "price": "1.8008660183684497",
+        "volumeUsd": "42235.69783277565"
+      },
+      {
+        "at": 1798441200000,
+        "price": "1.8270663773057199",
+        "volumeUsd": "158077.52060106117"
+      },
+      {
+        "at": 1798444800000,
+        "price": "1.8301816845647798",
+        "volumeUsd": "38601.711171066854"
+      },
+      {
+        "at": 1798448400000,
+        "price": "1.8204710608999999",
+        "volumeUsd": "23066.442793990416"
+      },
+      {
+        "at": 1798452000000,
+        "price": "1.8270322795052598",
+        "volumeUsd": "16282.778168275247"
+      },
+      {
+        "at": 1798455600000,
+        "price": "1.83279763577679",
+        "volumeUsd": "48486.08979883652"
+      },
+      {
+        "at": 1798459200000,
+        "price": "1.8165208386682898",
+        "volumeUsd": "92032.37534232363"
+      },
+      {
+        "at": 1798462800000,
+        "price": "1.8163549815187998",
+        "volumeUsd": "116464.53968649627"
+      },
+      {
+        "at": 1798466400000,
+        "price": "1.8174618044592599",
+        "volumeUsd": "77828.91635269126"
+      }
+    ],
+    "candleSource": {
+      "label": "GeckoTerminal · closed hours",
+      "quality": "indexed",
+      "fetchedAt": 1798472208247,
+      "observedAt": 1798470000000,
+      "expiresAt": 1798475400000
+    },
+    "activity": [
+      {
+        "digest": "94wA4YPx4NcwSwnvALw9Xhmxip2DJbW2UikNpv1qDx3r",
+        "at": 1798472212188,
+        "event": "Remove Liquidity",
+        "positionId": "0x54d2e978b086827f8d0211908718bc2303a7d35b8d283eff95aecfd9a136be6f",
+        "a": "0.289187",
+        "b": "50.739221864",
+        "liquidity": "200986970027"
+      },
+      {
+        "digest": "94wA4YPx4NcwSwnvALw9Xhmxip2DJbW2UikNpv1qDx3r",
+        "at": 1798472212188,
+        "event": "Collect Fee",
+        "positionId": "0x54d2e978b086827f8d0211908718bc2303a7d35b8d283eff95aecfd9a136be6f",
+        "a": "0",
+        "b": "0"
+      },
+      {
+        "digest": "7xV7bFJooKXdhEWxNuGwSWf1F57CDaf2763WKyxzot6y",
+        "at": 1798472211936,
+        "event": "Pool interaction"
+      }
+    ]
+  },
+  "turbos": {
+    "id": "0x0df4f02d0e210169cb6d5aabd03c3058328c06f2c4dbb0804faa041159c78443",
+    "network": "mainnet",
+    "protocol": "turbos",
+    "a": {
+      "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+      "symbol": "SUI",
+      "decimals": 9,
+      "usd": "0.5493466310277068",
+      "mark": {
+        "label": "Aftermath · USD marks",
+        "quality": "estimated",
+        "fetchedAt": 1798471693279,
+        "expiresAt": 1798471813279
+      }
+    },
+    "b": {
+      "type": "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC",
+      "symbol": "USDC",
+      "decimals": 6,
+      "usd": "1",
+      "mark": {
+        "label": "Aftermath · USD marks",
+        "quality": "estimated",
+        "fetchedAt": 1798471693279,
+        "expiresAt": 1798471813279
+      }
+    },
+    "tick": -75075,
+    "spacing": 10,
+    "sqrtX64": "432303001750132795",
+    "price": "0.54920825611159736356106330701760999701344538735701734563298029219551703095843569698599",
+    "liquidity": "40402272647149",
+    "reserveA": "687048604296486",
+    "reserveB": "37021036039",
+    "feePpm": 500,
+    "protocolSharePpm": 300000,
+    "paused": false,
+    "createdAt": 1732340019428,
+    "rewards": [
+      {
+        "token": {
+          "type": "0x5d1f47ea69bb0de31c313d7acf89b890dbb8991ea8e03c6c355171f84bb1ba4a::turbos::TURBOS",
+          "symbol": "TURBOS",
+          "decimals": 9,
+          "usd": "0.00001330860503183822",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471693279,
+            "expiresAt": 1798471813279
+          }
+        },
+        "rawPerSecondX64": "0",
+        "unitsPerSecond": "0"
+      },
+      {
+        "token": {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+          "symbol": "SUI",
+          "decimals": 9,
+          "usd": "0.5493466310277068",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471693279,
+            "expiresAt": 1798471813279
+          }
+        },
+        "rawPerSecondX64": "0",
+        "unitsPerSecond": "0"
+      }
+    ],
+    "tvl": "753131.7664",
+    "volume24": "1376829.9061473",
+    "market": {
+      "label": "GeckoTerminal · rolling 24h",
+      "quality": "indexed",
+      "fetchedAt": 1798471691342,
+      "expiresAt": 1798471871342
+    },
+    "lastTx": "Aa5dgXWuzUqDCWnTF2w66ahyLpW7bxyCT8msgVs3wbj1",
+    "lastMutation": 1798471696709,
+    "source": {
+      "label": "Sui GraphQL · mainnet",
+      "quality": "chain",
+      "fetchedAt": 1798471691887,
+      "observedAt": 1798471696709,
+      "checkpoint": 360907361,
+      "expiresAt": 1798471811887
+    },
+    "deployment": {
+      "origin": "0x91bfbc386a41afcfd9b2533058d7e915a1d3829089cc268ff4333d54d6339ca1",
+      "expected": "0xa5a0c25c79e428eba04fb98b3fb2a34db45ab26d4c8faf0d7e39d66a63891e64",
+      "published": "0xa5a0c25c79e428eba04fb98b3fb2a34db45ab26d4c8faf0d7e39d66a63891e64",
+      "version": 22,
+      "at": 1757295711427
+    },
+    "warnings": []
+  },
+  "other": {
+    "id": "0xdcd762ad374686fa890fc4f3b9bbfe2a244e713d7bffbfbd1b9221cb290da2ed",
+    "network": "mainnet",
+    "protocol": "cetus",
+    "a": {
+      "type": "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC",
+      "symbol": "USDC",
+      "decimals": 6,
+      "usd": "1",
+      "mark": {
+        "label": "Aftermath · USD marks",
+        "quality": "estimated",
+        "fetchedAt": 1798471531103,
+        "expiresAt": 1798471651103
+      }
+    },
+    "b": {
+      "type": "0x960b531667636f39e85867775f52f6b1f220a058c4de786905bdf761e06a56bb::usdy::USDY",
+      "symbol": "USDY",
+      "decimals": 6,
+      "usd": "1.1556130912708569",
+      "mark": {
+        "label": "Aftermath · USD marks",
+        "quality": "estimated",
+        "fetchedAt": 1798471531103,
+        "expiresAt": 1798471651103
+      }
+    },
+    "tick": -1448,
+    "spacing": 2,
+    "sqrtX64": "17158990141943476070",
+    "price": "0.86525477460229893435647291359221132624753359567130760770155376633225760306668003041339",
+    "liquidity": "203558871338541",
+    "reserveA": "1066247048891",
+    "reserveB": "818270784557",
+    "feePpm": 100,
+    "protocolSharePpm": 200000,
+    "paused": false,
+    "rewards": [
+      {
+        "token": {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI",
+          "symbol": "SUI",
+          "decimals": 9,
+          "usd": "0.5484477430883342",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471531103,
+            "expiresAt": 1798471651103
+          }
+        },
+        "rawPerSecondX64": "0",
+        "unitsPerSecond": "0"
+      },
+      {
+        "token": {
+          "type": "0x06864a6f921804860930db6ddbe2e16acdf8504495ea7481637a1c8b9a8fe54b::cetus::CETUS",
+          "symbol": "CETUS",
+          "decimals": 9,
+          "usd": "0.012821695645677738",
+          "mark": {
+            "label": "Aftermath · USD marks",
+            "quality": "estimated",
+            "fetchedAt": 1798471531103,
+            "expiresAt": 1798471651103
+          }
+        },
+        "rawPerSecondX64": "21350398233460129185185186",
+        "unitsPerSecond": "0.001157407407407407407407407451578607027187217681785114109516143798828125"
+      }
+    ],
+    "tvl": "2013168.5140706886738",
+    "volume24": "15319.744731086907",
+    "grossFees24": "1.5319744731086904",
+    "market": {
+      "label": "Cetus · rolling 24h",
+      "quality": "indexed",
+      "fetchedAt": 1798471524690,
+      "expiresAt": 1798471704690
+    },
+    "lastTx": "2FDtfDENBYi2d3hnxN4k6uvRtuuJNQsSNj9HzSDkZH79",
+    "lastMutation": 1798470729810,
+    "source": {
+      "label": "Sui GraphQL · mainnet",
+      "quality": "chain",
+      "fetchedAt": 1798471526449,
+      "observedAt": 1798471531244,
+      "checkpoint": 360906678,
+      "expiresAt": 1798471646449
+    },
+    "deployment": {
+      "origin": "0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb",
+      "expected": "0x276cc3060ce52f746c711627dcc72fb859d75f0f31f6a0ed4cfe0ff32c7fdacd",
+      "published": "0x276cc3060ce52f746c711627dcc72fb859d75f0f31f6a0ed4cfe0ff32c7fdacd",
+      "version": 16,
+      "at": 1795764854403
+    },
+    "warnings": []
+  }
+}

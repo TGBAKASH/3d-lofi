@@ -1,0 +1,67 @@
+.transfer-review { container: transfer / inline-size }
+.transfer-review .review-verdict,
+.transfer-review .review-countdown,
+.transfer-review .wallet-outcome>strong:first-child {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+}
+.transfer-review .review-verdict,.transfer-review .review-countdown {
+  color:var(--muted);
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+}
+.review-amount {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px 22px;
+}
+.review-amount>div:last-child { font-size:13px }
+.review-route {
+  border-block:1px solid var(--line);
+  font-size:13px;
+}
+.review-route>div {
+  padding:10px 0;
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr);
+  align-items:center;
+  gap:6px;
+}
+.review-route>div+div { border-top:1px solid var(--line) }
+.review-route .copy-value,.wallet-outcome .copy-value,.simulation-report .copy-value {
+  display:grid;
+  width:100%;
+  grid-template-columns:minmax(0,1fr) auto;
+}
+.review-route .copy-value [role=status],.wallet-outcome .copy-value [role=status],.simulation-report .copy-value [role=status] {
+  grid-column:1/-1;
+}
+.transfer-review .simulation-report { gap:4px }
+.transfer-review .simulation-report strong,.transfer-review .wallet-outcome>strong:first-child {
+  font:700 17px/1.35 var(--display);
+  letter-spacing:-.025em;
+}
+.transfer-review .simulation-report .split-title>span {
+  font:12px var(--mono);
+  color:var(--muted);
+}
+.transfer-review .simulation-report .compact-list dd { font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.transfer-review .simulation-report details strong { display:block; font:650 13px var(--font); letter-spacing:0 }
+.transfer-review .simulation-report[data-expired=true] { background:#fff7e8 }
+.transfer-review .simulation-report[data-expired=true] .split-title,
+.transfer-review .review-countdown[data-soon=true] { color:var(--amber) }
+.transfer-review .review-countdown>span:last-child { margin-inline-start:auto; font-weight:650 }
+.transfer-review .wallet-outcome { display:grid; gap:6px }
+.transfer-review .wallet-outcome p { margin:0 }
+.transfer-review .wallet-outcome p+strong { margin-top:6px }
+.transfer-review .wallet-outcome a { width:fit-content; margin-top:6px }
+.transfer-review .review-actions .btn:first-child:enabled { border-color:var(--ice); color:var(--ice) }
+@container transfer (max-width: 490px) {
+  .transfer-review .review-actions .btn { flex:1 1 100% }
+  .review-route>div { grid-template-columns:minmax(0,1fr); gap:3px }
+  .transfer-review .simulation-report { padding:13px }
+  .transfer-review .simulation-report .split-title { gap:4px 12px }
+}

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 232" fill="none">
+<defs><linearGradient id="a"><stop stop-color="#142233" stop-opacity="0"/><stop offset="1" stop-color="#235178" stop-opacity=".55"/></linearGradient>
+<linearGradient id="b" x2=".3" y2="1"><stop stop-color="#a2e6ff"/><stop offset="1" stop-color="#24577e"/></linearGradient>
+<linearGradient id="c" x2=".1" y2="1"><stop stop-color="#3779a9"/><stop offset="1" stop-color="#14283d"/></linearGradient>
+</defs>
+<path fill="url(#a)" d="M0 0h730v232H0z"/>
+<g stroke="#6190b4" stroke-width=".65" stroke-opacity=".42">
+<path fill="#213a53" d="M110 232 305 92l49 21 74-54 119 100 101-65 82 49v89Z"/>
+<path fill="#315777" d="M305 92 142 232h180l32-119-49 63z"/>
+<path fill="#244360" d="m428 59 8 68-99 105H190z"/>
+<path fill="#518db4" d="m367 138 61-79-116 84 30-11-34 46z"/>
+<path fill="#286086" d="M525 30 271 232h459v-97l-78-29-25 17-51-63Z"/>
+<path fill="url(#b)" d="m525 30-63 145-177 57 58-53 57-27 48-62z"/>
+<path fill="#204465" d="m525 30 51 30 37 111-114-72Z"/>
+<path fill="#4d85aa" d="M462 175 525 30l-81 103-44 19 12 62Z"/>
+<path fill="#8dbddb" d="m525 30-41 29-36 31-48 62 42-37Z"/>
+<path fill="#6fa6c6" d="m525 30 51 30 27 82-28-38Z"/>
+<path fill="#305679" d="m525 30-17 47 54 21Z"/>
+<path fill="#244b71" d="m462 175 46-98 10 59 44-38-8 134z"/>
+<path fill="#2b5c83" d="m462 175 46-98-10 45Z"/>
+<path fill="#14304c" d="m562 98 32 63 33-38-5 109h-68z"/>
+<path fill="url(#c)" d="m730 84-54 15-39 59-37 27-61 47h191z"/>
+<path fill="#417ba4" d="m730 84-54 15-39 59 45-32Z"/>
+<path fill="#204467" d="m730 84-56 111 8-69z"/>
+<path fill="#142d46" d="m674 195-135 37 98-74 45-32Z"/>
+<path fill="#245173" d="m637 158-116 52-40 22h58Z"/>
+<path fill="#32658a" d="m335 212 47-57 31 2 65 75H176z"/>
+<path fill="#162e49" d="m382 155 55 49 82-46 81 74H288z"/>
+<path fill="#1f4465" d="m519 158-104 74h55l23-37Z"/>
+<path fill="#305c83" d="m382 155 13 34-107 43Z"/>
+</g>
+<path stroke="#c3eaff" stroke-opacity=".7" d="m367 138 61-79m-28 93 48-62 77-60 51 30m61 98 39-59 54-15"/>
+</svg>

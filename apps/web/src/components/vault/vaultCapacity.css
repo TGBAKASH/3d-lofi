@@ -1,0 +1,52 @@
+.vault-capacity {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.vault-capacity .capacity-body {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 12px;
+  border-top: 1px solid var(--line-strong);
+  padding: 14px 0 4px;
+}
+.vault-capacity .capacity-body:where(:not(:empty)) { margin-top: 0 }
+.vault-capacity .capacity-body > * { min-width: 0 }
+.vault-capacity .capacity-body > .field { margin-top: 0 }
+.vault-capacity .actions { gap: 0 16px; margin-top: -8px }
+.vault-capacity .actions button { font-size: 12px; min-height: 34px }
+.vault-capacity h3 { font: 660 13px/1.4 var(--font); letter-spacing: -.015em }
+.vault-ceilings {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+  margin-block: 7px;
+}
+.vault-ceilings > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 9px 11px;
+}
+.vault-ceilings dt, .vault-ceilings dd:last-child { font-size: 11.5px; color: var(--muted) }
+.vault-ceilings dd:first-of-type { font: 650 17px/1.25 var(--display); letter-spacing: -.03em }
+.vault-capacity .capacity-body > [role=status]:empty { display: none }
+.vault-capacity .capacity-stop, .vault-capacity [role=alert] { color: #9d291f; font-weight: 600 }
+.vault-capacity .capacity-stop { padding-bottom: 5px }
+.vault-capacity .capacity-result { display: grid; gap: 6px; padding: 12px; background: #fff; border-left: 3px solid; border-radius: 6px }
+.vault-capacity .capacity-result[data-state=fits] { border-color: var(--green) }
+.vault-capacity .capacity-result[data-state=conditional] { border-color: var(--amber) }
+.vault-capacity .capacity-result[data-state=blocked] { border-color: var(--red) }
+.vault-capacity .capacity-result .split-title { gap: 3px 8px }
+.vault-capacity .capacity-result .split-title span { color: var(--muted); font-size: 11.5px }
+.vault-capacity .capacity-result .compact-list > div { display: flex; flex-wrap: wrap; gap: 2px 7px; font-size: 12px }
+.vault-capacity .compact-list dd { margin-left: auto; text-align: right }
+@container (max-width: 295px) {
+  .vault-ceilings { grid-template-columns: 1fr }
+  .vault-capacity .capacity-body :is(select,input) { font-size: 16px }
+  .vault-capacity .capacity-body input { padding-inline: 7px; letter-spacing: -.02em }
+  .vault-capacity .capacity-result .compact-list > div { display: grid; justify-content: start }
+  .vault-capacity .compact-list dd { text-align: left; margin-left: 0 }
+}

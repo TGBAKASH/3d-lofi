@@ -1,0 +1,11 @@
+.gl-sim-grid{grid-template-columns:minmax(280px,.78fr) minmax(0,1.35fr)}
+.gl-sim-grid .gl-fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.gl-sim-grid .gl-source{display:flex;margin-top:4px}
+.gl-sim-grid input[readonly]{opacity:.8}
+.gl-presets{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.gl-presets button{padding:7px 11px;border-radius:6px;min-height:33px;background:var(--soft);font-weight:530;color:var(--muted);font-size:12px;border:1px solid var(--line)}
+.gl-presets button:hover{color:var(--ink);border-color:var(--line-strong)}
+.gl-presets button[aria-pressed=true]{background:#1b384e;color:#b9e3ff;border-color:#356187}
+.gl-table button[aria-pressed=true]{text-decoration:underline}
+@media(max-width:1130px){.gl-sim-grid{grid-template-columns:minmax(0,1fr)}.gl-sim-grid .gl-fields{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}}
+@media(max-width:520px){.gl-sim-grid .gl-fields{grid-template-columns:1fr 1fr}.gl-presets button{min-height:38px;flex:auto}}

@@ -1,0 +1,30 @@
+.transfer-steps {container-type:inline-size;display:grid;gap:8px}
+.transfer-steps [role=group] {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px
+}
+.transfer-steps [role=group] button {
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;
+  gap:3px;text-align:left;padding:9px 11px;font-size:13px;border:1px solid var(--line);
+  border-radius:9px;scroll-margin:68px 0 98px
+}
+.transfer-steps button:hover {border-color:#78a6bf}
+.transfer-steps button[aria-pressed=true] {border-color:#3783aa;background:#edf7ff}
+.transfer-steps button span {display:flex;gap:5px;align-items:center;font-size:12px;color:var(--muted);font-weight:550}
+.transfer-steps button[data-tone=passed] span {color:var(--teal)}
+.transfer-steps button[data-tone=notice] span {color:var(--amber)}
+.transfer-steps button[data-tone=failed] span {color:var(--red)}
+.transfer-steps button[data-tone=pending] span {color:var(--ice)}
+.transfer-steps p {font-size:12px;color:var(--muted);line-height:1.5}
+@container (max-width:354px) {
+  .transfer-steps [role=group] button {padding:7px 5px;align-items:center;font-size:12px}
+  .transfer-steps button span {font-size:11px;gap:3px}
+  .transfer-steps button svg {width:12px;height:12px}
+}
+@container (max-width:285px) {
+  .transfer-steps button svg {display:none}
+}
+@media (max-width:940px) and (max-height:640px) {
+  .district-panel .transfer-steps [role=group] button {
+    scroll-margin:42px 0 4px;padding-block:6px
+  }
+}

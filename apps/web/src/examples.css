@@ -1,0 +1,39 @@
+.example-panel {container: illustrations / inline-size}
+.example-panel .panel-body>p {font-size:14px;color:var(--muted)}
+.example-summary {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px}
+.example-summary span {color:var(--muted)}
+.example-meter {display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:100%}
+.example-meter i {height:5px;background:#deebf3;border-radius:2px}
+.example-meter [data-match=true] {background:#087f72}
+.example-meter [data-match=false] {background:#c77b19}
+.example-grid {display:grid;grid-template-columns:minmax(235px,.85fr) minmax(0,1.35fr);gap:24px;align-items:start}
+.example-menu {display:flex;flex-direction:column}
+.example-menu button {display:grid;grid-template-columns:24px 1fr 16px;gap:7px;padding:13px 10px;border-bottom:1px solid var(--line);font-size:14px;width:100%;text-align:left}
+.example-menu button:hover {background:#edf6fb}
+.example-menu button[aria-pressed=true] {color:var(--ice);background:#e6f3fa;border-radius:8px;box-shadow:inset 3px 0 var(--ice);border-color:transparent}
+.example-menu .mono {color:var(--dim);font-size:12px}
+.example-menu small {display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--amber);margin-top:4px}
+.example-menu small[data-match=true] {color:var(--teal)}
+.example-menu small svg {width:13px;height:13px}
+.example-placeholder,.example-detail {background:#f4f8fb;border-radius:12px;padding:22px}
+.example-placeholder {min-height:265px;display:flex;flex-direction:column;gap:14px;justify-content:center;color:var(--muted);text-wrap:pretty}
+.example-placeholder>svg {color:var(--ice)}
+.example-detail h3 {font-size:23px}
+.example-detail {gap:12px}
+.example-detail .intent-comparison {font-size:12px}
+.example-detail .payment-amount {font-size:26px}
+.example-detail .inset-details {background:white;border:1px solid var(--line)}
+.example-expect {padding:12px 15px;background:white;border-radius:8px}
+.example-expect strong {font:600 12px/1.7 var(--mono)}
+@container illustrations (max-width:685px) {
+  .example-grid {grid-template-columns:1fr;gap:0}
+  .example-placeholder,.example-grid[data-detail=true] .example-menu {display:none}
+  .example-detail {padding:15px}
+  .example-summary {gap:6px 12px}
+  .example-panel .panel-body>p {font-size:13px}
+}
+@container illustrations (max-width:380px) {
+  .example-detail {background:transparent;padding:0}
+  .example-expect {background:#f4f8fb}
+  .example-menu button {padding:13px 2px}
+}

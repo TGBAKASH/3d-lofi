@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useSceneFrame } from "./SceneTime";
 import * as THREE from "three";
 
 export type ShieldMode = "idle" | "scanning" | "blocked" | "approval" | "allowed" | "paused";
@@ -8,8 +8,8 @@ export type ShieldMode = "idle" | "scanning" | "blocked" | "approval" | "allowed
  * Custom GLSL Hexagonal Fresnel Security Shield Dome over the central Tribunal.
  * Driven purely by real firewall/vault state:
  *   - blocked / paused: opaque-rimmed fractured crimson/amber barrier
- *   - scanning: crisp ice-blue scan wave sweeping vertically during live simulation
- *   - allowed: soft retreating teal pulse
+ *   - scanning: a moving band only during an observed, in-progress step
+ *   - approval and allowed: stationary amber checkpoint or teal boundary
  */
 export function ShieldDome({
   mode,
@@ -39,21 +39,22 @@ export function ShieldDome({
       uTime: { value: 0 },
       uColor: { value: new THREE.Color(0x6fa8c8) },
       uOpacity: { value: 0.0 },
-      uPulseSpeed: { value: 2.0 },
+      uWorking: { value: 0.0 },
+      uWaiting: { value: 0.0 },
       uCrack: { value: 0.0 },
     }),
     [],
   );
 
-  useFrame(({ clock }, delta) => {
+  useSceneFrame((t, delta, motion) => {
     if (!matRef.current) return;
-    const t = clock.getElapsedTime();
-    const k = Math.min(1, delta * 4.5);
+    const k = motion ? Math.min(1, delta * 4.5) : 1;
     matRef.current.uniforms.uTime!.value = t;
     (matRef.current.uniforms.uColor!.value as THREE.Color).lerp(targetColor, k);
     const curOp = matRef.current.uniforms.uOpacity!.value as number;
     matRef.current.uniforms.uOpacity!.value = curOp + (targetOpacity - curOp) * k;
-    matRef.current.uniforms.uPulseSpeed!.value = mode === "blocked" || mode === "scanning" ? 5.2 : 1.6;
+    matRef.current.uniforms.uWorking!.value = mode === "scanning" ? 1 : 0;
+    matRef.current.uniforms.uWaiting!.value = mode === "approval" ? 1 : 0;
     const crackT = mode === "blocked" ? 1.0 : 0.0;
     const curC = matRef.current.uniforms.uCrack!.value as number;
     matRef.current.uniforms.uCrack!.value = curC + (crackT - curC) * k;
@@ -76,22 +77,21 @@ export function ShieldDome({
     uniform float uTime;
     uniform vec3 uColor;
     uniform float uOpacity;
-    uniform float uPulseSpeed;
+    uniform float uWorking;
+    uniform float uWaiting;
     uniform float uCrack;
     varying vec3 vNormal;
     varying vec3 vViewPos;
     varying vec3 vLocalPos;
 
     float hexGrid(vec2 p) {
-      vec2 q = vec2(p.x * 1.1547, p.y + p.x * 0.57735);
-      vec2 pi = floor(q);
-      vec2 pf = fract(q);
-      float v = mod(pi.x + pi.y, 3.0);
-      float ca = step(1.0, v);
-      float cb = step(2.0, v);
-      vec2 ma = step(pf.xy, pf.yx);
-      float e = dot(ma, 1.0 - pf.yx + ca * (pf.x + pf.y - 1.0) + cb * (pf.yx - 2.0 * pf.xy));
-      return smoothstep(0.08, 0.0, e);
+      vec2 period=vec2(1.,1.73205);
+      vec2 a=mod(p,period)-.5*period;
+      vec2 b=mod(p-.5*period,period)-.5*period;
+      vec2 cell=abs(dot(a,a)<dot(b,b)?a:b);
+      float edge=.5-max(dot(cell,vec2(.5,.866025)),cell.x);
+      float aa=min(.087,max(.004,fwidth(edge)*.68));
+      return 1.-smoothstep(.016-aa,.016+aa,edge);
     }
 
     void main() {
@@ -101,21 +101,25 @@ export function ShieldDome({
       float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.35);
 
       float hNorm = clamp((vLocalPos.y + 1.0) / 10.5, 0.0, 1.0);
-      float scan = smoothstep(0.14, 0.0, abs(fract(hNorm - uTime * 0.22 * uPulseSpeed * 0.35) - 0.5));
-      float hex = hexGrid(vec2(atan(vLocalPos.z, vLocalPos.x) * 6.0, vLocalPos.y * 0.95));
+      float scan = uWorking*(1.-smoothstep(.0,.13,abs(fract(hNorm-uTime*.29)-.5)));
+      float checkpoint=uWaiting*(1.-smoothstep(.008,.019,abs(abs(hNorm-.31)-.035)));
+      float azimuth=atan(vLocalPos.z,vLocalPos.x);
+      float hex=hexGrid(vec2(azimuth*32./6.2831853,vLocalPos.y*.72));
+      hex*=1.-smoothstep(.77,.98,hNorm);
 
-      // Diagonal fracture pulse when blocked
-      float crack = uCrack * smoothstep(0.06, 0.0, abs(sin(vLocalPos.x * 1.9 + vLocalPos.y * 1.4 - uTime * 2.5))) * 0.9;
-      float alpha = (fresnel * 0.85 + hex * 0.36 + scan * 0.42 + crack * 0.65) * uOpacity;
+      // A locked, broken pattern is distinct from a running scan.
+      float fracture=abs(sin(azimuth*10.+vLocalPos.y*1.7));
+      float crack=uCrack*(1.-smoothstep(.05,.16,fracture))*hex;
+      float alpha = (fresnel*.79+hex*.21+scan*.36+crack*.45+checkpoint*.68)*uOpacity;
       alpha *= smoothstep(-0.3, 1.1, vLocalPos.y);
 
-      vec3 col = uColor * (1.2 + scan * 0.9 + hex * 0.5 + crack * 1.2);
+      vec3 col = uColor * (1.2 + scan * .9 + hex * .5 + crack * 1.2 + checkpoint);
       gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
     }
   `;
 
   return (
-    <mesh position={position} renderOrder={8}>
+    <mesh position={position} visible={mode !== "idle"} renderOrder={8} raycast={()=>{}}>
       <sphereGeometry args={[radius, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.6]} />
       <shaderMaterial
         ref={matRef}
@@ -124,7 +128,7 @@ export function ShieldDome({
         fragmentShader={fragmentShader}
         transparent
         depthWrite={false}
-        side={THREE.DoubleSide}
+        side={THREE.FrontSide}
         blending={THREE.AdditiveBlending}
       />
     </mesh>

@@ -1,131 +1,68 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import {
-  detectMismatches,
-  formatAmount,
-  normalizeSuiAddress,
-  shortAddress,
-  type AssetId,
-  type PolicyDecision,
-  type Proposal,
-} from "../../../../packages/policy/src/index.ts";
-import { useCitadel, type DecisionKind } from "../lib/store";
+import { useEffect, useState } from "react";
+import { Check, CheckCircle2, CircleAlert, CircleMinus, Copy, XCircle } from "lucide-react";
+import { shortAddress, type DecisionKind, type PolicyDecision, type RuleStatus } from "../../../../packages/policy/src/index.ts";
 
 export const DECISION_LABEL: Record<DecisionKind, string> = {
-  ALLOWED: "ALLOWED",
-  BLOCKED: "BLOCKED",
-  NEEDS_HUMAN_APPROVAL: "NEEDS HUMAN APPROVAL",
-  SIMULATION_FAILED: "SIMULATION FAILED",
-  INSUFFICIENT_INFORMATION: "INSUFFICIENT INFORMATION",
+  ALLOWED: "Within limits",
+  BLOCKED: "Blocked",
+  NEEDS_HUMAN_APPROVAL: "Approval needed",
+  SIMULATION_FAILED: "Simulation failed",
+  INSUFFICIENT_INFORMATION: "Needs details",
 };
 
-export const DECISION_CLASS: Record<DecisionKind, string> = {
-  ALLOWED: "pill-allowed",
-  BLOCKED: "pill-blocked",
-  NEEDS_HUMAN_APPROVAL: "pill-approval",
-  SIMULATION_FAILED: "pill-simfail",
-  INSUFFICIENT_INFORMATION: "pill-insufficient",
-};
-
-export function DecisionPill({ decision, large = false }: { decision: DecisionKind; large?: boolean }) {
-  return (
-    <span className={`pill ${DECISION_CLASS[decision]}`} style={large ? { fontSize: 13, padding: "6px 14px", letterSpacing: "0.14em" } : undefined}>
-      <span style={{ width: 6, height: 6, borderRadius: 3, background: "currentColor" }} />
-      {DECISION_LABEL[decision]}
-    </span>
-  );
+export function DecisionPill({ decision }: { decision: DecisionKind }) {
+  return <span className="pill" data-status={decision}>{DECISION_LABEL[decision]}</span>;
 }
 
 export function CopyText({ text, display }: { text: string; display?: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-      <span className="mono" style={{ fontSize: 11 }}>{display ?? text}</span>
-      <button
-        className="copy-btn"
-        title="Copy"
-        onClick={(e) => {
-          e.stopPropagation();
-          void navigator.clipboard?.writeText(text);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1200);
-        }}
-      >
-        {copied ? "copied" : "copy"}
-      </button>
-    </span>
-  );
+  const [state, setState] = useState<"ready" | "copied" | "failed">("ready");
+  useEffect(() => {
+    if (state === "ready") return;
+    const timer = window.setTimeout(() => setState("ready"), 2500);
+    return () => clearTimeout(timer);
+  }, [state]);
+  return <span className="copy-value">
+    <span className="mono" title={text}>{display ?? text}</span>
+    <button type="button" className="copy-btn" aria-label="Copy full value" title="Copy full value" onClick={async e => {
+      e.stopPropagation();
+      try { await navigator.clipboard.writeText(text); setState("copied"); }
+      catch { setState("failed"); }
+    }}>
+      {state === "copied" ? <Check size={14}/> : <Copy size={14}/>}
+    </button>
+    <span role="status">{state === "copied" ? "Copied" : state === "failed" ? "Copy unavailable" : ""}</span>
+  </span>;
 }
+
+export function Address({ address, full = false }: { address: string; full?: boolean }) {
+  return <CopyText text={address} display={full ? address : shortAddress(address)}/>;
+}
+
+const icons = { pass: CheckCircle2, fail: XCircle, warn: CircleAlert, skip: CircleMinus };
+const statusLabel: Record<RuleStatus, string> = { pass: "Passed", fail: "Failed", warn: "Notice", skip: "Skipped" };
 
 export function RuleList({ decision, compact = false }: { decision: PolicyDecision; compact?: boolean }) {
-  const icon: Record<string, string> = { pass: "✓", fail: "✕", warn: "!", skip: "–" };
-  const color: Record<string, string> = { pass: "var(--green)", fail: "var(--red)", warn: "var(--amber)", skip: "var(--dim)" };
-  return (
-    <div>
-      {decision.ruleResults.map((r) => (
-        <div key={r.id} className={`rule rule-${r.status}`}>
-          <div className="rule-icon" style={{ color: color[r.status] }}>{icon[r.status]}</div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-              <span className="rule-title">{r.title}</span>
-              <span className="tag">{r.id}</span>
-            </div>
-            {!compact && <div className="rule-detail">{r.detail}</div>}
-          </div>
+  return <ol className="rule-list">
+    {decision.ruleResults.map(rule => {
+      const Icon = icons[rule.status];
+      return <li key={rule.id} className={`rule rule-${rule.status}`}>
+        <Icon size={16} aria-hidden="true"/><span className="sr-only">{statusLabel[rule.status]}</span>
+        <div>
+          <div className="split-title"><strong>{rule.title}</strong><span className="rule-tag">{rule.id}</span></div>
+          {(!compact || rule.status !== "pass") && <p>{rule.detail}</p>}
         </div>
-      ))}
-    </div>
-  );
+      </li>;
+    })}
+  </ol>;
 }
 
-export function ProposalCard({ proposal }: { proposal: Proposal }) {
-  const decision = useCitadel((s) => s.decisions[proposal.id]);
-  const transfers = proposal.intent.commands.filter((c) => c.kind === "transfer");
-  const calls = proposal.intent.commands.filter((c) => c.kind === "moveCall");
-  return (
-    <div className="panel">
-      <div className="panel-head">
-        <span className="panel-title">Proposal · {proposal.id}</span>
-        {decision && <DecisionPill decision={decision.decision} />}
-      </div>
-      <div className="panel-body">
-        <div style={{ marginBottom: 8 }}>{proposal.intent.summary ?? `${proposal.intent.action} by ${proposal.agentId}`}</div>
-        {transfers.map((t, i) => (
-          <div key={i} className="mono" style={{ fontSize: 12, marginBottom: 4 }}>
-            transfer {formatAmount(t.amount, t.asset)} {t.asset} → {shortAddress(t.to)}
-          </div>
-        ))}
-        {calls.map((c, i) => (
-          <div key={i} className="mono" style={{ fontSize: 12, marginBottom: 4 }}>
-            call {shortAddress(c.packageId)}::{c.module}::{c.function}
-          </div>
-        ))}
-        {decision && decision.failures.length > 0 && (
-          <>
-            <div className="divider" />
-            <div style={{ fontSize: 12, color: "var(--muted)" }}>
-              Failed: {decision.failedRuleIds.join(", ")}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
+export function RuleReport({ decision }: { decision: PolicyDecision }) {
+  return <details className="rule-report">
+    <summary>All {decision.ruleResults.length} checks <span>{decision.passedRuleIds.length} passed</span></summary>
+    <RuleList decision={decision}/>
+  </details>;
 }
 
-/** Quick utility: parse "0.25" SUI into base units string. */
-export function parseAmountSafe(value: string, asset: AssetId): string | null {
-  const trimmed = value.trim();
-  if (!/^\d*(\.\d*)?$/.test(trimmed) || trimmed === "" || trimmed === ".") return null;
-  const decimals = asset === "USDC" ? 6 : 9;
-  const [whole = "0", frac = ""] = trimmed.split(".");
-  if (frac.length > decimals) return null;
-  const combined = `${whole}${frac.padEnd(decimals, "0")}`.replace(/^0+(?=\d)/, "");
-  return combined === "" ? "0" : combined;
+export function Pending({ children }: { children: React.ReactNode }) {
+  return <span className="pending" role="status"><span className="ring" aria-hidden="true"/>{children}</span>;
 }
-
-export function removeDuplicateSpaces(s: string): string {
-  return s.replace(/\s+/g, " ").trim();
-}
-
-export { useCallback, useMemo, useRef };
-

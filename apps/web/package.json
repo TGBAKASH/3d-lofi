@@ -4,18 +4,23 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "test": "node --test test/*.test.ts",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@citadel/liquidity": "*",
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/space-grotesk": "^6.0.0",
     "@mysten/dapp-kit-react": "3.0.6",
     "@mysten/sui": "3.2.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
     "@tanstack/react-query": "^5.108.9",
+    "lucide-react": "^1.96.0",
     "postprocessing": "^6.39.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

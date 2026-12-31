@@ -1,0 +1,11 @@
+.gl-top{align-items:start}
+.gl-risk,.gl-rules,.gl-rule{display:grid;gap:12px}
+.gl-rule{gap:6px;padding:10px 0}
+.gl-rule+.gl-rule{border-top:1px solid var(--line)}
+.gl-rule .gl-risk{margin:12px 0}
+.gl-dimension{display:grid;grid-template-columns:minmax(115px,1fr) 1fr 32px 52px;gap:10px;align-items:center;font-size:12px}
+.gl-dimension>span:nth-child(2){height:7px;background:#243244;border-radius:4px}
+.gl-dimension i{display:block;height:100%;border-radius:inherit}
+.gl-dimension b,.gl-dimension small{text-align:right}
+.gl-alert-count{font-size:10px;padding:2px 6px;background:#503b26;color:var(--amber);border-radius:6px;margin-left:auto}
+@media(max-width:420px){.gl-dimension{grid-template-columns:100px 1fr 24px 44px;gap:6px}.gl-dimension small{font-size:10px}}

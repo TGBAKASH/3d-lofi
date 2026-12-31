@@ -1,0 +1,9 @@
+# Integration limits identified during research
+
+- **Network coverage.** Public catalog and price comparisons target Mainnet. Testnet has distinct coins, market rules and package lineage. Its Cetus stats service returned 503. Mainnet marks cannot value Testnet tokens. Never deploy or transfer Mainnet funds as part of QA.
+- **Version mismatch.** Cetus Testnet CLMM showed MVR 5 in the web register and on-chain package version 2 at the same latest address. Vaults showed a published-at address different from Testnet's latest package. Require current chain evidence per operation. Historical examples cannot establish write support.
+- **Ownership scope.** An address query cannot attribute assets in a kiosk, strategy, custodian or wrapped farm to a human. Address-owner checks and exact type links are required. Watch-only addresses cannot authorize wallet actions.
+- **Income.** Gross volume times fee rate omits protocol share, rounding, time in range and active liquidity changes. Emissions can stop. Instant rates, current claimable tokens and realized history are different. Do not fill missing history with a constant series.
+- **Valuation.** Aftermath is an indicative price source without a per-price timestamp in the observed map. Some pairs and shares lack a useful price. Price freshness or a stablecoin name cannot guarantee a peg. Hermes live updates required authorization during research.
+- **Availability.** These observations are neither service guarantees nor a redistribution license. Public providers can rate-limit. Production requires dedicated endpoints, restricted origins, private storage, monitoring and quota review.
+- **Compatibility.** Suilend 19.0.1, Aftermath 6.7.0 and Turbos 4.0.2 declare Sui peer ranges excluding 3.2.0. Use documented Move and API shapes without forcing the wallet stack down a major version. Researching an operation gives no permission to sign it.

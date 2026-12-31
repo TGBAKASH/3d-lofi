@@ -1,0 +1,60 @@
+.book-instrument .depth-zoom {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  text-align: center;
+  font-size: 12px;
+}
+.book-instrument .depth-zoom button {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid #638ba3;
+  background: #1c3951;
+  color: #c3f7f4;
+  font-size: 12px;
+}
+.book-instrument .depth-zoom button:hover {
+  background: #e3f4fa;
+  color: #102b43;
+}
+.book-model:has(.book-fallback) .book-projection {
+  top: 18px;
+  height: calc(100% - 18px);
+}
+/* Keep long decimal values together at narrow card sizes. */
+.book-instrument .book-rail[data-wide=true] {
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 5px 10px;
+}
+.book-rail[data-wide=true] > button { grid-row: 1 / 5 }
+.book-rail[data-wide=true] > button:last-child { grid-column: 3 }
+.book-rail[data-wide=true] > div {
+  grid-column: 2;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+.book-rail[data-wide=true] b { margin-left: auto; text-align: right }
+.fill-timeline {
+  display:grid;gap:6px;padding:10px 12px;font-size:12px;
+  border-radius:7px;border:1px solid #47657b;background:#0d273c;
+}
+.fill-timeline p {color:#d3e7f2;font-size:12px;line-height:1.5;margin-top:3px}
+.fill-step,.fill-timeline label,.fill-steps {display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
+.fill-step {justify-content:space-between}
+.fill-step span {color:#79f4dd}
+.fill-step span[data-excess=true] {color:#ffb582}
+.fill-timeline input[type=range] {flex:1;margin:0;height:22px;padding:0;cursor:ew-resize;accent-color:#64ddc9}
+.fill-timeline label span {font-size:11px}
+.fill-steps button {font-size:12px;min-height:30px;text-decoration:underline;text-underline-offset:3px;color:white}
+.fill-steps button:disabled {color:#bcd3e2;opacity:1;text-decoration:none}
+.depth-checkpoint {position:absolute;left:0;right:0;height:3px;background:white;box-shadow:0 0 0 1px #16334b}
+.depth-checkpoint[data-excess=true] {background:#ff9968}
+@media (max-width: 520px) {
+  .book-instrument .depth-zoom button { min-height: 40px }
+}

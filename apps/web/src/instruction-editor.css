@@ -1,0 +1,27 @@
+.instruction-dialog {
+  width:min(520px,94vw); max-height:92dvh; margin:auto; padding:22px;
+  border:1px solid var(--line); border-radius:16px; background:var(--panel); color:var(--text);
+  box-shadow:0 16px 55px #09233740; overscroll-behavior:contain; overflow:auto;
+}
+.instruction-dialog::backdrop {background:#06233ba8}
+.instruction-dialog form {gap:12px; font-size:13px}
+.instruction-dialog h3 {margin-top:4px; font-size:24px}
+.instruction-dialog form>header+p {color:var(--muted)}
+.instruction-dialog textarea {font-family:var(--mono); overflow-wrap:anywhere; word-break:break-all}
+.instruction-dialog small[role=alert] {color:var(--red)}
+.instruction-unit {display:grid; grid-template-columns:minmax(0,1fr) 108px; gap:10px}
+.instruction-unit .field+.field {margin:0}
+.instruction-changes {display:grid; gap:8px; padding:12px; background:#eef5fa; border-radius:10px}
+.instruction-changes h4 {font-size:16px}
+.instruction-changes>div {display:grid; gap:6px; min-width:0}
+.instruction-changes dl {display:grid; gap:4px}
+.instruction-changes dl>div {display:grid; grid-template-columns:65px minmax(0,1fr); gap:6px}
+.instruction-changes dt,.instruction-changes p {color:var(--muted)}
+.instruction-changes dd {font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+.instruction-changes code {font:13px/1.45 var(--mono); word-break:break-all}
+.instruction-changes mark {background:#ffe19e; color:#522b0b; font-weight:700}
+@media(max-width:520px) {
+  .instruction-dialog {padding:16px}
+  .instruction-unit {grid-template-columns:minmax(0,1fr) 98px}
+  .instruction-changes dl>div {grid-template-columns:minmax(0,1fr); gap:2px}
+}

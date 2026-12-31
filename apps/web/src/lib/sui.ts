@@ -23,5 +23,10 @@ export const dAppKit = createDAppKit({
       network,
       baseUrl: TESTNET_FULLNODE,
     }),
-  autoConnect: true,
+  // Browser extensions register via Wallet Standard. The hosted Slush
+  // initializer would contact a third party on every local rehearsal.
+  slushWalletConfig: null,
+  autoConnect: false,
+  // Avoid persisting the extension name and last account in the browser.
+  storage: null,
 });

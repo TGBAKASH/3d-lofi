@@ -1,0 +1,81 @@
+.sale-pin {
+  display:grid;grid-template-columns:minmax(205px,.8fr) minmax(0,2fr) auto;
+  column-gap:clamp(16px,2vw,36px);row-gap:6px;align-items:center;
+  background:#fbfdfe;border:1px solid #b6ccda;border-left:4px solid #236991;
+  padding:16px 20px;margin-bottom:16px;border-radius:11px;font-size:13px;
+}
+.pin-origin {grid-area:1/1/3/2;display:grid;gap:3px}
+.pin-origin h2 {display:flex;align-items:center;gap:6px;font-size:17px}
+.pin-origin b {font-size:13px}
+.sale-pin>.btn {grid-area:1/3/2/4;justify-self:end}
+.pin-readout {grid-area:1/2/2/3}
+.pin-readout dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pin-readout dt {color:var(--sub);font-size:12px}
+.pin-readout dd {font:650 clamp(16px,1.4vw,22px)/1.45 var(--display);letter-spacing:-.025em}
+.pin-readout p strong {color:var(--fail)}
+.sale-pin details {grid-area:2/2/3/-1}
+.sale-pin summary {font-size:12px;padding:4px 0;color:var(--ice);width:fit-content}
+.sale-pin:has(details[open]) {grid-template-rows:auto auto}
+.sale-pin:has(details[open]) .pin-origin {grid-row:1}
+.sale-pin details[open] {grid-column:1/-1}
+.pin-detail {
+  display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;
+  padding-top:10px;border-top:1px solid var(--edge);margin-top:6px;
+}
+.pin-detail p+p,.pin-detail h3+p {margin-top:8px}
+.pin-detail h3 {font-size:17px}
+.pin-detail p {font-size:12.5px;color:var(--sub)}
+.pin-detail strong {color:var(--ink)}
+.sale-pin .pin-detail table {width:100%;table-layout:fixed;align-self:start}
+.sale-pin .pin-detail :is(th,td) {white-space:normal;padding:6px 8px;text-align:right;vertical-align:top}
+.sale-pin .pin-detail tr>:first-child {text-align:left}
+.pin-detail tbody tr:nth-child(4) {background:#e7f0f6;font-weight:650}
+.sale-pin .pin-historical {color:#8c4917}
+.bid-changes {grid-column:1/-1;border-top:1px solid var(--edge);padding-top:5px}
+.bid-changes>.desk-link {font-weight:650;text-decoration:underline}
+.bid-controls,.bid-controls>div,.bid-changes li>div {
+  display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center
+}
+.bid-controls {margin:12px 0;font-size:12px;color:var(--sub)}
+.bid-controls select {width:auto;font-size:13px;padding:7px 12px}
+.bid-controls>div {margin-left:auto;gap:8px}
+.bid-changes ul {list-style:none;padding:0;margin:0}
+.bid-changes li {
+  display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,3fr);gap:10px;align-items:center;
+  border-top:1px solid var(--edge);padding:10px 6px
+}
+.bid-changes li>div {gap:5px 10px}
+.bid-changes li span {font-size:11px;font-weight:600;color:var(--sub);background:#e7f0f6;padding:3px 6px;border-radius:4px}
+.bid-changes dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:right}
+.bid-changes dt {font-size:11px;color:var(--sub)}
+.bid-changes dd {font:500 13px/1.5 var(--mono);letter-spacing:-.02em}
+.bid-changes dl div:last-child dd {font-weight:700}
+@media(max-width:800px) {
+  .bid-changes li {grid-template-columns:1fr;padding-inline:0}
+  .bid-changes li>div {justify-content:space-between}
+}
+@media(max-width:620px) {
+  .bid-changes dl {display:flex;flex-direction:column;gap:2px}
+  .bid-changes dl div {display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .bid-changes dt {font-size:12px;flex-shrink:0}
+  .bid-controls>div {margin:0}
+}
+@media(max-width:940px) {
+  .sale-pin {grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;padding:14px 16px}
+  .sale-pin .pin-origin {grid-row:1}
+  .sale-pin>.btn {grid-area:1/2/2/-1}
+  .pin-readout {grid-area:2/1/3/-1;border-top:1px solid var(--edge);padding-top:9px}
+  .sale-pin details {grid-area:3/1/4/-1}
+  .pin-detail {grid-template-columns:1fr}
+}
+@media(max-width:520px) {
+  .sale-pin {padding:12px;gap:9px;font-size:12px}
+  .sale-pin .pin-origin {grid-column:1/-1;padding-top:2px}
+  .pin-origin h2 {margin-bottom:9px;min-height:28px}
+  .sale-pin>.btn {align-self:start;padding-inline:8px}
+  .pin-readout dl {display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
+  .pin-readout dl div {display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .pin-readout dt {flex-shrink:0}
+  .pin-readout dd {text-align:right}
+  .sale-pin .pin-detail :is(th,td) {padding:6px 3px;font-size:11px}
+}

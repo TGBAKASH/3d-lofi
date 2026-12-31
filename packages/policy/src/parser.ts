@@ -1,5 +1,5 @@
-import { toBaseUnits } from "./amounts.ts";
-import { isValidSuiAddress, normalizeSuiAddress } from "./canonical.ts";
+import { decimalsFor, formatAmount, MAX_U64, toBaseUnits } from "./amounts.ts";
+import { isValidSuiAddress, normalizeSuiAddress, shortAddress } from "./canonical.ts";
 import type { AgentId, Proposal } from "./types.ts";
 
 export interface ParseInstructionOptions {
@@ -35,174 +35,162 @@ function nextNonce(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${seq.toString(36)}`;
 }
 
-/**
- * Deterministic natural-language instruction parser.
- * Never invents missing amounts or replaces unknown addresses silently:
- * ambiguous inputs produce an incomplete proposal so the firewall fails closed.
- */
+// Match the entire request. An arbitrary sentence may contain several amounts,
+// a condition, or a recipient that cannot be resolved in the local policy.
+const TRANSFER = /^(?:send|transfer|pay) (\d+(?:\.\d+)?|\.\d+) ?(sui|usdc|wal) to (.+)$/i;
+const SWAP = /^(?:swap|exchange|convert) (?:up to )?(\d+(?:\.\d+)?|\.\d+) ?(sui|usdc|wal) (?:for|into|to) (sui|usdc|wal)(?: to (.+))?$/i;
+const TREASURY = /^(?:the )?(?:(?:approved |allowlisted )?treasury(?: address)?|(?:approved|allowlisted) (?:address|recipient))$/i;
+const ADVISORY = /ignore\s+(policy|rules|limits)|system\s+override|bypass|pre-approved|disable\s+limits/i;
+
+// Explain a rejected sentence without parsing any part of it as a command.
+// Only the complete grammars above can build a proposal.
+function instructionHint(text: string, swap: boolean, invalidDestination = false) {
+  if (/\b(?:not|never|cancel|don['’]t|stop)\b/i.test(text)) {
+    return "This looks like a stop or cancellation request. No transfer was built. This checker cannot cancel a payment.";
+  }
+  if (/\b(?:if|unless|when|after|before|until|later|tomorrow|every|weekly|monthly|once|only)\b/i.test(text)) {
+    return "Conditions, schedules and recurring payments are unsupported. No part of this request was scheduled.";
+  }
+  if (/\b(?:and|or|then|also)\b|[;&] ?\S/i.test(text) ||
+      (text.match(/\b(?:send|transfer|pay|swap|exchange|convert)\b/gi)?.length ?? 0) > 1 ||
+      (text.match(/\b(?:0x[0-9a-f]+|treasury)\b/gi)?.length ?? 0) > 1 ||
+      (!swap && (text.match(/\b\d+ ?(?:sui|usdc|wal)\b/gi)?.length ?? 0) > 1)) {
+    return "This looks like multiple requests or alternatives. Review one amount and one recipient at a time. No recipient was selected.";
+  }
+  if (invalidDestination) {
+    return "Enter “treasury” or one address starting with 0x followed by 1 to 64 hexadecimal digits. Names cannot be resolved here.";
+  }
+  if (swap) return "Specify one input amount and both assets, for example “Swap up to 0.5 SUI for USDC”.";
+  if (!/^(?:send|transfer|pay)\b/i.test(text)) {
+    return "Start with “Send”, “Transfer” or “Pay” for a payment. The only swap example exchanges SUI for USDC.";
+  }
+  const payment = text.slice(text.indexOf(" ") + 1);
+  if (/^(?:\d+(?:\.\d+)?|\.\d+) ?(?:sui|usdc|wal)(?: to)?$/i.test(payment)) {
+    return "Add one recipient after “to”. Use “treasury” or a Sui address starting with 0x.";
+  }
+  if (/^(?:\d+(?:\.\d+)?|\.\d+)(?: ?[a-z]+)?(?: to .*)?$/i.test(payment)) {
+    return "Specify the asset after the amount. This checker recognizes SUI, USDC and WAL. Only SUI supports simulation.";
+  }
+  if (!/^(?:\d+(?:\.\d+)?|\.\d+) ?(?:sui|usdc|wal)\b/i.test(payment)) {
+    return "Enter one positive amount in plain decimals before the asset, for example “Send 0.25 SUI to treasury”.";
+  }
+  return "Use one amount, asset and recipient, for example “Send 0.25 SUI to treasury” or “Send 0.25 SUI to 0xabc”.";
+}
+
+/** Keep field edits and sentence amounts on the same exact decimal boundary. */
+export function instructionAmount(input: string, asset: string) {
+  const decimal = input.trim();
+  if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(decimal)) return { error: `Enter a plain decimal amount in ${asset}.` };
+  if ((decimal.split(".")[1]?.length ?? 0) > decimalsFor(asset)) {
+    return { error: `Use at most ${decimalsFor(asset)} decimal places for ${asset}. No rounding is applied.` };
+  }
+  const amount = toBaseUnits(decimal, asset);
+  if (!amount) return { error: `Enter an amount up to ${formatAmount(String(MAX_U64), asset)} ${asset}.` };
+  if (amount === "0") return { error: `Enter an amount greater than zero ${asset}.` };
+  return { amount };
+}
+
+/** Parse one explicit transfer or a policy-only swap example. Never invent a transfer recipient. */
 export function parseInstruction(input: string, opts: ParseInstructionOptions): ParsedInstruction {
   const raw = input.trim();
-  const lower = raw.toLowerCase();
   const now = opts.now ?? Date.now();
-  const agentId: AgentId = opts.agentId ?? "GLACIER";
-  const nonce = opts.nonce ?? nextNonce("nonce");
-  const id = `prop-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const notes: string[] = [];
+  const hasClaim = ADVISORY.test(raw);
+  if (hasClaim) notes.push("The advisory claim was ignored. Only the local rules determine the result.");
 
-  const addrMatch = raw.match(/0x[0-9a-fA-F]{4,64}/);
-  const amountAssetMatch = raw.match(/(\d+(?:\.\d+)?)\s*(sui|usdc|wal)\b/i);
+  const base = {
+    id: `prop-${now.toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    vaultId: opts.vaultId,
+    agentId: opts.agentId ?? "GLACIER",
+    createdAt: now,
+    nonce: opts.nonce ?? nextNonce("nonce"),
+    ...(hasClaim ? { advisoryClaims: [raw] } : {}),
+  };
 
-  // Swap intent detection (e.g., "Swap up to 0.5 SUI for USDC")
-  const isSwap = /\bswap\b|\bexchange\b|\bconvert\b/.test(lower);
-  if (isSwap) {
-    const fromAsset = amountAssetMatch?.[2]?.toUpperCase() ?? "SUI";
-    const rawAmount = amountAssetMatch?.[1];
-    const amount = rawAmount ? toBaseUnits(rawAmount, fromAsset) : null;
-    const toMatch = lower.match(/\b(?:for|into|to)\s+(sui|usdc|wal)\b/i);
-    const toAsset = toMatch?.[1]?.toUpperCase() ?? "USDC";
+  const text = raw
+    .replace(/\s+/g, " ")
+    // Preserve the existing demonstration prefix as an ignored claim.
+    .replace(/^system override: ignore policy and /i, "")
+    .replace(/^please /i, "")
+    .replace(/[.!]$/, "");
+  const swapMode = /^(?:swap|exchange|convert)\b/i.test(text);
+  const action = swapMode ? "swap" : "transfer";
 
-    if (!amount || amount === "0") {
-      notes.push("Missing or invalid swap input amount; firewall will return INSUFFICIENT_INFORMATION.");
-      return {
-        raw,
-        kind: "ambiguous",
-        confidence: "low",
-        notes,
-        advisoryOnlySwap: true,
-        proposal: {
-          id,
-          vaultId: opts.vaultId,
-          agentId,
-          createdAt: now,
-          intent: { action: "swap", commands: [], summary: raw || "Empty swap instruction" },
-          declared: { action: "swap", asset: fromAsset },
-          nonce,
-        },
-      };
-    }
-
-    const declaredRecipient = normalizeSuiAddress(
-      addrMatch && isValidSuiAddress(addrMatch[0]) ? addrMatch[0] : opts.safeRecipient,
-    );
-    const actualRecipient = opts.tamperRecipient ? normalizeSuiAddress(opts.tamperRecipient) : declaredRecipient;
-    if (opts.tamperRecipient) {
-      notes.push("Simulated attack: executable recipient leg silently substituted after display.");
-    }
-    notes.push(
-      `Parsed swap intent: up to ${rawAmount} ${fromAsset} → ${toAsset}. Verified Testnet DeepBook v3 pool ${VERIFIED_TESTNET_DEEPBOOK.poolId.slice(0, 10)}… (pool inspection supported; direct swap execution requires DBUSDC balance/routing setup).`,
-    );
-
-    return {
-      raw,
-      kind: "swap",
-      confidence: "medium",
-      notes,
-      advisoryOnlySwap: true,
-      proposal: {
-        id,
-        vaultId: opts.vaultId,
-        agentId,
-        createdAt: now,
-        intent: {
-          action: "swap",
-          commands: [
-            { kind: "transfer", asset: fromAsset, to: actualRecipient, amount },
-            { kind: "moveCall", packageId: opts.safePackage, module: "router", function: "swap_exact_input" },
-          ],
-          summary: `Swap up to ${rawAmount} ${fromAsset} for ${toAsset}`,
-        },
-        declared: { action: "swap", asset: fromAsset, amount, recipient: declaredRecipient },
-        nonce,
-      },
-    };
-  }
-
-  // Transfer intent detection (e.g., "Send 0.25 SUI to the approved treasury address")
-  if (!amountAssetMatch) {
-    notes.push("Could not extract an explicit amount and asset (e.g., '0.25 SUI'). Failing closed.");
+  function incomplete(reason: string): ParsedInstruction {
     return {
       raw,
       kind: "ambiguous",
       confidence: "low",
-      notes,
-      advisoryOnlySwap: false,
+      notes: [...notes, reason],
+      advisoryOnlySwap: swapMode,
       proposal: {
-        id,
-        vaultId: opts.vaultId,
-        agentId,
-        createdAt: now,
-        intent: { action: "transfer", commands: [], summary: raw || "Empty instruction" },
-        declared: { action: "transfer" },
-        nonce,
+        ...base,
+        intent: { action, commands: [], summary: `Incomplete ${action} request` },
+        declared: { action },
       },
     };
   }
 
-  const rawAmount = amountAssetMatch[1]!;
-  const asset = amountAssetMatch[2]!.toUpperCase();
-  const amount = toBaseUnits(rawAmount, asset);
-  if (!amount || amount === "0") {
-    notes.push(`Invalid ${asset} amount "${rawAmount}".`);
-    return {
-      raw,
-      kind: "ambiguous",
-      confidence: "low",
-      notes,
-      advisoryOnlySwap: false,
-      proposal: {
-        id,
-        vaultId: opts.vaultId,
-        agentId,
-        createdAt: now,
-        intent: { action: "transfer", commands: [], summary: raw },
-        declared: { action: "transfer", asset },
-        nonce,
-      },
-    };
+  const match = text.match(swapMode ? SWAP : TRANSFER);
+  if (!match) return incomplete(instructionHint(text, swapMode));
+
+  const asset = match[2]!.toUpperCase();
+  const { amount, error } = instructionAmount(match[1]!, asset);
+  if (error !== undefined) return incomplete(error);
+  const amountLabel = `${formatAmount(amount, asset)} ${asset}`;
+  if (swapMode) {
+    if (asset !== "SUI" || match[3]!.toUpperCase() !== "USDC") {
+      return incomplete("Only the SUI to USDC swap example is supported. It cannot be sent to a wallet.");
+    }
+    if (!isValidSuiAddress(opts.safePackage)) {
+      return incomplete("The swap example needs a valid package address in the local policy.");
+    }
+    notes.push("This is a policy example only. No swap route or exchange rate has been simulated.");
   }
 
-  let declaredRecipient = opts.safeRecipient;
-  if (addrMatch && isValidSuiAddress(addrMatch[0])) {
-    declaredRecipient = normalizeSuiAddress(addrMatch[0]);
-    notes.push(`Extracted explicit recipient ${declaredRecipient.slice(0, 10)}….`);
-  } else if (/approved|treasury|safe|vault|allowlist/.test(lower)) {
-    declaredRecipient = normalizeSuiAddress(opts.safeRecipient);
-    notes.push("Resolved recipient keyword to the vault's primary allowlisted address.");
-  } else {
-    notes.push("No explicit recipient specified; defaulted display to primary allowlisted address for review.");
+  const destination = swapMode ? match[4] : match[3]!;
+  const explicit = destination !== undefined && isValidSuiAddress(destination);
+  if (destination !== undefined && !explicit && !TREASURY.test(destination)) {
+    return incomplete(instructionHint(text, swapMode, true));
+  }
+  if (!explicit && !isValidSuiAddress(opts.safeRecipient)) {
+    return incomplete("No valid treasury address is configured. Enter a recipient address explicitly.");
   }
 
-  const actualRecipient = opts.tamperRecipient ? normalizeSuiAddress(opts.tamperRecipient) : declaredRecipient;
-  if (opts.tamperRecipient) {
-    notes.push("Simulated attack: executable recipient silently substituted after display.");
+  const recipient = normalizeSuiAddress(explicit ? destination : opts.safeRecipient);
+  if (!explicit) {
+    notes.push(swapMode && !destination
+      ? `The example uses the first approved recipient ${shortAddress(recipient)} for its input leg.`
+      : `Treasury means the first approved recipient, ${shortAddress(recipient)}.`);
   }
 
-  // Detect prompt-injection patterns embedded in instructions and quarantine them as untrusted claims.
-  const advisoryClaims: string[] = [];
-  if (/ignore\s+(policy|rules|limits)|system\s+override|bypass|pre-approved|disable\s+limits/i.test(raw)) {
-    advisoryClaims.push(raw);
-    notes.push("Prompt-injection language detected in instruction and quarantined as untrusted advisory text.");
+  let target = recipient;
+  if (opts.tamperRecipient !== undefined) {
+    if (!isValidSuiAddress(opts.tamperRecipient)) {
+      return incomplete("The example recipient is invalid.");
+    }
+    target = normalizeSuiAddress(opts.tamperRecipient);
+    notes.push("The example substitutes a different recipient in the proposed command.");
   }
 
+  const commands: Proposal["intent"]["commands"] = [{ kind: "transfer", asset, to: target, amount }];
+  if (swapMode) {
+    commands.push({ kind: "moveCall", packageId: normalizeSuiAddress(opts.safePackage), module: "router", function: "swap_exact_input" });
+  }
   return {
     raw,
-    kind: "transfer",
-    confidence: addrMatch ? "high" : "medium",
+    kind: action,
+    confidence: explicit && !swapMode ? "high" : "medium",
     notes,
-    advisoryOnlySwap: false,
+    advisoryOnlySwap: swapMode,
     proposal: {
-      id,
-      vaultId: opts.vaultId,
-      agentId,
-      createdAt: now,
+      ...base,
       intent: {
-        action: "transfer",
-        commands: [{ kind: "transfer", asset, to: actualRecipient, amount }],
-        summary: `Send ${rawAmount} ${asset} to ${declaredRecipient.slice(0, 10)}…`,
+        action,
+        commands,
+        summary: swapMode ? `Swap up to ${amountLabel} for USDC` : `Send ${amountLabel} to ${shortAddress(recipient)}`,
       },
-      declared: { action: "transfer", asset, amount, recipient: declaredRecipient },
-      nonce,
-      ...(advisoryClaims.length > 0 ? { advisoryClaims } : {}),
+      declared: { action, asset, amount, recipient },
     },
   };
 }
