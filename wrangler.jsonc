@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "citadel-desk",
+  "compatibility_date": "2026-12-01",
+  "main": "./worker/index.mjs",
+  "assets": {
+    "directory": "./apps/web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/", "/api/*", "/assets/*"]
+  },
+  "vars": {
+    "CITADEL_API_ORIGIN": "https://citadel-api.92-4-69-154.sslip.io"
+  }
+}

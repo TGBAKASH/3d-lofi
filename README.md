@@ -2,6 +2,7 @@
 
 Inspect a Sui transaction, trace its effects and review a direct Testnet SUI payment under a versioned rulebook. The service reserves spending and gas coins, requires human approval and checks the exact bytes with a user-controlled wallet. The optional team queue adds independent business approvals. The six-district Citadel displays real local reviews and the Sale Desk models SUI/USDC execution risk.
 
+> **Live Site:** [`https://citadel-desk.tgbakash64.workers.dev`](https://citadel-desk.tgbakash64.workers.dev) (isolated Cloudflare Worker + hardened Oracle ARM64 API behind `nftables` + systemd `1.3 OK` + shared edge secret)
 > **Sui Mainnet Contract (`citadel::citadel`, upgradable):** [`0x578f539a59cfcf2ff42a79cefcaa81b7440b1ac8f69963a504852b0aa0d92309`](https://suiscan.xyz/mainnet/object/0x578f539a59cfcf2ff42a79cefcaa81b7440b1ac8f69963a504852b0aa0d92309) · Empty demo vault, `UpgradeCap`, tx digests, and audit caveats in [Deployment & receipts](docs/DEPLOYMENT.md).
 
 [Open the implementation guide](docs/CORE_MODEL_IMPLEMENTATION.md) · [Acceptance checklist](docs/CORE_MODEL_ACCEPTANCE.md) · [Test evidence](docs/ADVERSARIAL_TEST_RESULTS.md) · [Security boundaries](docs/THREAT_MODEL.md)
