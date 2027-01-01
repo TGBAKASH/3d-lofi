@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateCase, exampleCase, noShock } from "../src/risk/case.ts";
+import { calculateCase, noShock } from "../src/risk/case.ts";
+import { exampleCase } from "./deskFixture.ts";
 import { curve, marginTick } from "../src/risk/curve.ts";
 
 const SUI = 1_000_000_000n;

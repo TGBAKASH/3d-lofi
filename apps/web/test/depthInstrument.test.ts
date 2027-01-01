@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateCase, exampleCase } from "../src/risk/case.ts";
+import { calculateCase } from "../src/risk/case.ts";
+import { exampleCase } from "./deskFixture.ts";
 import { depthColumns, MAX_DEPTH_COLUMNS } from "../src/risk/depth.ts";
 
 test("every grouped price can be isolated with the exact ledger index and split", () => {

@@ -2,7 +2,7 @@ import { TransactionDataBuilder } from "@mysten/sui/transactions";
 import { fromBase64 } from "@mysten/sui/utils";
 import { formatAmount } from "./amounts.ts";
 import { inspectPtb } from "./ptbInspect.ts";
-import { understand, budgetAt, TESTNET_GENESIS, mist, type RuleInput } from "./rulebook.ts";
+import { understand, budgetAt, CHAIN_GENESIS, mist, type RuleInput } from "./rulebook.ts";
 import { transferExposure, type TransferExposure } from "./saleExposure.ts";
 import type { PtbEffects } from "./ptbTypes.ts";
 import type { AgentId } from "./types.ts";
@@ -51,8 +51,8 @@ function compliance({intent:i,policy:p,version,now,rows,ownId}:CouncilInput){
   if(p.denied.includes(i.sender)||p.denied.includes(i.recipient))concerns.push("An address is restricted.");
   if(p.paused || p.version!==version || now<p.validFrom || now>=p.expiresAt)concerns.push("The rulebook is paused, stale or outside its validity.");
   if(!p.assets.includes(i.asset) || !p.networks.includes(i.network) || !p.operations.includes(i.operation))concerns.push("The asset, operation or network is restricted.");
-  if(i.asset!=="SUI" || i.decimals!==9 || i.operation!=="transfer" || i.network!=="testnet")
-    return finding("SENTINEL","blocked","The instruction falls outside native SUI transfers on Testnet.",i.asset,i.network);
+  if(i.asset!=="SUI" || i.decimals!==9 || i.operation!=="transfer" || (i.network!=="mainnet" && i.network!=="testnet"))
+    return finding("SENTINEL","blocked","The instruction falls outside native SUI transfers on Sui.",i.asset,i.network);
   const b=budgetAt(p,rows,now,i.amount,ownId);
   if(BigInt(i.amount)>BigInt(p.perTransfer)||BigInt(i.amount)>BigInt(b.available)) concerns.push("The request is above a spending limit.");
   if(b.frequency.available==="0")concerns.push("No frequency slots remain.");
@@ -95,7 +95,8 @@ function challenge({bytes,intent:i,observation:o,now,rows,ownId,effects,ptb}:Cou
     if(amount.length!==8 || new DataView(amount.buffer,amount.byteOffset).getBigUint64(0,true)!==BigInt(i.amount) ||
       destination!==i.recipient || i.sender!==data.sender || i.sender!==data.gasData.owner || digest!==ptb?.digest ||
       i.asset!=="SUI" || i.decimals!==9)flags.push("Independent amount, recipient, sender, asset or digest comparison failed.");
-    if(o.chainId!==TESTNET_GENESIS || o.network!=="testnet" || i.network!=="testnet" || now-o.checkpointAt>90000 ||
+    const expectedGenesis = (o.network==="mainnet" || o.network==="testnet") ? CHAIN_GENESIS[o.network] : "";
+    if(!expectedGenesis || o.chainId!==expectedGenesis || o.network!==i.network || now-o.checkpointAt>90000 ||
       o.checkpointAt>now+15000 || String(data.expiration?.Epoch)!==o.epoch)flags.push("Network, checkpoint or epoch does not match.");
     if(rows.some(r=>r.id!==ownId && r.digest===digest && r.status!=="released" && (r.status!=="held"||r.expiresAt>now))) flags.push("A previous request has this digest.");
     if(effects && (!effects.verified || !effects.ok || effects.digest!==digest || effects.phase!=="simulation" ||

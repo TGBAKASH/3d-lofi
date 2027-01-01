@@ -45,14 +45,14 @@ export function editCut(shock: Shock, text: string): Shock {
   }
   return { ...shock, invalidCut:text };
 }
-export function exampleCase(): DeskCase {
+export function emptyCase(referencePrice = ""): DeskCase {
   return {
-    source: { kind: "example", bids: exampleLevels },
+    source: { kind: "empty", bids: [] },
     ticket: {
-      quantity: "500000", lotSize: "1000", referencePrice: "2", maximumLossBps: "100",
-      exchangeFeeBps: "10", fixedCostUSDC: "20", outsidePrice: "1.982", outsideCapacity: "100000",
+      quantity: "", lotSize: "100", referencePrice, maximumLossBps: "100",
+      exchangeFeeBps: "0", fixedCostUSDC: "0", outsidePrice: referencePrice, outsideCapacity: "0",
     },
-    shock: { ...noShock, removeBestLevel:true }, allocation:"0",
+    shock: { ...noShock }, allocation: "0",
   };
 }
 
@@ -142,7 +142,7 @@ export function marketCase(snapshot: Snapshot, previous?: DeskCase): DeskCase {
   return {
     source:{kind:"snapshot",bids:snapshot.bids,snapshot},
     ticket:refreshed ? {...refreshed.ticket,referencePrice} : {
-      quantity:"50000", lotSize:"100",referencePrice,maximumLossBps:"100",exchangeFeeBps:"10",
+      quantity:"", lotSize:"100",referencePrice,maximumLossBps:"100",exchangeFeeBps:"0",
       fixedCostUSDC:"0",outsidePrice:referencePrice,outsideCapacity:"0",
     },
     shock:refreshed?.shock ?? {...noShock}, allocation:refreshed?.allocation ?? "0",
@@ -289,7 +289,7 @@ export function importCase(text: string): DeskCase {
   valid(value.schema === FORMAT,"This file is not a supported Citadel execution case.");
   const data = value.inputs; record(data);
   const fields = data.ticket; record(fields);
-  const ticket = exampleCase().ticket;
+  const ticket = emptyCase().ticket;
   for (const key of Object.keys(ticket) as (keyof Ticket)[]) ticket[key] = decimal(fields[key]);
   const shock = data.shock; record(shock);
   valid(typeof shock.removeBestLevel === "boolean" && typeof shock.depthHaircutBps === "number");

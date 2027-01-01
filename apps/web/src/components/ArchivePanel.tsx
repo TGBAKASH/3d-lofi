@@ -18,7 +18,7 @@ import { useActivityAhead } from "../lib/rehearsal";
 import { TestnetReceipt } from "./TestnetReceipt";
 
 const filters = {
-  all: "All", tribunal: "Reviews", proposal: "Simulations", execution: "Transfers", handoff: "Wallet requests", attack: "Examples", blocked: "Blocked",
+  all: "All", tribunal: "Reviews", proposal: "Simulations", execution: "Transfers", handoff: "Wallet requests", blocked: "Blocked",
 } as const;
 type Filter = keyof typeof filters;
 
@@ -120,7 +120,7 @@ function ExportActions({ record }: { record: EvidenceRecord }) {
 }
 
 function RecordDetail({ record }: { record: EvidenceRecord }) {
-  const { selectEvidence, inspect, setDistrict, storageError, attackResults, selectExample, apiStatus, evidence } = useCitadel();
+  const { selectEvidence, inspect, setDistrict, storageError, apiStatus, evidence } = useCitadel();
   const heading = useRef<HTMLHeadingElement>(null);
   const compareButton = useRef<HTMLButtonElement>(null);
   const [comparing, setComparing] = useState(false);
@@ -128,7 +128,6 @@ function RecordDetail({ record }: { record: EvidenceRecord }) {
   const { proposal, decision } = record;
   const ahead = useActivityAhead();
   const canRecheck = record.kind !== "attack" && record.kind !== "handoff" && transferDraft(proposal) && proposal.intent.commands.length === 1;
-  const example = record.kind === "attack" && attackResults.find(e => e.evidenceId === record.id);
   useEffect(() => { heading.current?.focus(); }, [record.id]);
   if (comparing) return <ReviewComparison record={record} options={options} onClose={() => {
     setComparing(false);
@@ -167,10 +166,6 @@ function RecordDetail({ record }: { record: EvidenceRecord }) {
     <div className="split-title"><span>Intent fingerprint</span><CopyText text={decision.fingerprint}/></div>
     <RuleReport decision={decision}/>
     <details><summary>Recorded proposal</summary><pre>{JSON.stringify(proposal, null, 2)}</pre></details>
-    {example && <button className="btn" onClick={() => {
-      selectExample(example.scenarioId);
-      setDistrict("redteam");
-    }}>Return to policy example</button>}
     {canRecheck && <button className="btn" disabled={!!storageError || ahead} onClick={() => {
       inspect(proposal, ["Rechecked with the current rules and activity. Any previous simulation was discarded."], "archive");
       setDistrict("tribunal");

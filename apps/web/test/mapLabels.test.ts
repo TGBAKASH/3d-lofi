@@ -20,7 +20,7 @@ function labelsAt(frame: Frame, camera: PerspectiveCamera): Label[] {
   camera.updateMatrixWorld();
   const matrix = new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   const mobile = frame.obstacles.length < 3;
-  const widths = mobile ? [65,60,64,72,58,70] : [105,100,105,113,97,110];
+  const widths = mobile ? [65,60,64,72,58] : [105,100,105,113,97];
   return Object.values(beacons).map((point,i) => ({
     ...projectBeacon(matrix,point,frame),
     width:widths[i]!, height:mobile ? (frame.height < 240 ? 27 : 32) : 38,
@@ -29,8 +29,8 @@ function labelsAt(frame: Frame, camera: PerspectiveCamera): Label[] {
 
 function verify(frame: Frame, labels: Label[]) {
   const layout = placeLabels(labels,frame);
-  assert(layout, "A six-button layout should fit at "+frame.width+"×"+frame.height);
-  assert.equal(layout.points.length,6);
+  assert(layout, "A five-button layout should fit at "+frame.width+"×"+frame.height);
+  assert.equal(layout.points.length,5);
   const boxes: Rect[] = [...frame.obstacles];
   for (const [i, point] of layout.points.entries()) {
     const w = labels[i]!.width*layout.scale, h = labels[i]!.height*layout.scale;

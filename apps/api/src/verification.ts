@@ -21,7 +21,7 @@ import { requestFocus } from "./reviewAdvice.ts";
 const bad=(message:string)=>new ApiError(400,message);
 const conflict=(message:string)=>new ApiError(409,message);
 const stale=()=>conflict("This review changed or expired. Refresh and check the current record.");
-const denied=()=>new ApiError(403,"This action requires the original operator and an eligible Testnet review.");
+const denied=()=>new ApiError(403,"This action requires the original operator and an eligible review.");
 const invalid=()=>bad("Invalid review command. Check the fields and use the current version.");
 export const localOperator:Actor={id:"local",name:"Local operator",role:"maker"};
 function verifiedFields(body:Record<string,unknown>,fields:string[]){
@@ -109,7 +109,7 @@ function assess(s:JournalSession,c:StoredCase,tx?:SuiEvidence,own=false) {
 function validSignReview(s:JournalSession,c:StoredCase,digest:string){
   if(c.declinedAt || !c.approval || c.approval.digest!==digest || c.approval.by!==c.actor || !c.simulatedAt || !c.simulation?.ok ||
     c.simulation.digest!==digest || c.inspection?.digest!==digest || s.now>=c.expiresAt || s.now-c.simulatedAt>=SIMULATION_MS ||
-    c.policyVersion!==s.policy.version || s.policy.paused || c.intent.network!=="testnet" ||
+    c.policyVersion!==s.policy.version || s.policy.paused || (c.intent.network!=="mainnet" && c.intent.network!=="testnet") ||
     LAB_ADDRESSES.includes(c.intent.recipient) || LAB_ADDRESSES.includes(c.intent.sender)) throw stale();
   requireQueue(s,c);
 }
@@ -128,9 +128,9 @@ function apiCase(c:StoredCase):ReviewCase {
 const deadline=()=>AbortSignal.timeout(14_000);
 const publicReason=(e:unknown)=> e instanceof ApiError && e.status<500 ? e.message :
   "Testnet did not provide a complete response in time. No payment was requested.";
-type Options={ path:string; network:Network; clock?:()=>number; team?:Mandate; providers?:ProviderOptions };
-export function openVerification({path,network,clock=Date.now,team,providers}:Options){
-  const journal=openJournal(path,clock,team);
+type Options={ path:string; network:Network; chain?:"mainnet"|"testnet"; clock?:()=>number; team?:Mandate; providers?:ProviderOptions };
+export function openVerification({path,network,chain="mainnet",clock=Date.now,team,providers}:Options){
+  const journal=openJournal(path,clock,team,chain);
   const {run}=journal;
   let lastRead:number|null=null,down=false;
   function disclosure(actor:Actor,c:ReviewCase,separate=false):Disclosure|undefined{

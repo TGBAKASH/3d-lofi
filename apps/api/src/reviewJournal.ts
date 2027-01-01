@@ -69,7 +69,7 @@ function validateCase(c:StoredCase,policy:Rulebook,now:number) {
 /** One write lock spans journal verification, policy lookup, capacity calculation
  * and the event/hold commit. No awaited I/O is permitted inside this boundary.
  * Signed payloads never enter SQLite. Each revision retains its evidence. */
-export function openJournal(path:string,clock:()=>number=Date.now,team?:Mandate) {
+export function openJournal(path:string,clock:()=>number=Date.now,team?:Mandate,network:"mainnet"|"testnet"="mainnet") {
   if(path!==":memory:")mkdirSync(dirname(path),{recursive:true});
   const db=new DatabaseSync(path,{timeout:5000});
   const scope=team?"team":"local";
@@ -159,7 +159,7 @@ export function openJournal(path:string,clock:()=>number=Date.now,team?:Mandate)
       }
       if(!policies.length){
         intact(!seq);
-        const policy=defaultRules(now);
+        const policy=defaultRules(now,network);
         if(team){
           policy.recipients=team.recipients.map(r=>({...r,from:now,until:policy.expiresAt}));
           policy.perTransfer=team.perRequest;policy.daily=team.limit;policy.rolling=team.limit;policy.approvalAt=team.dualAt;

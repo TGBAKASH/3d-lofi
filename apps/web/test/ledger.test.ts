@@ -236,7 +236,7 @@ async function withStore(raw: string | null, check: (store: Store, memory: Memor
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       if (context.parentURL === url) {
-        if (specifier === "./sui") return { shortCircuit: true, url: "data:text/javascript,export const DEMO_VAULT_ID='0xf1'" };
+        if (specifier === "./sui") return { shortCircuit: true, url: "data:text/javascript,export const DEFAULT_VAULT_ID='0xf1';export const CITADEL_PACKAGE_ID='0xf2'" };
       }
       return next(specifier, context);
     },

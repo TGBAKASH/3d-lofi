@@ -49,7 +49,7 @@ const locked: TransferStep = {
   tone:"idle", label:"Locked", detail:"Only a fresh, matching Testnet simulation can open the way to wallet review.",
 };
 const sampleOnly: TransferStep = {
-  tone:"idle", label:"Example", detail:"This sample recipient is for rehearsal. Signing stays disabled even if the dry run succeeds.",
+  tone:"idle", label:"Restricted", detail:"Signing is disabled for reserved test addresses.",
 };
 const passedRun: TransferStep = {
   tone:"passed", label:"Passed", detail:"The dry run matched this payment. The estimated balance changes include gas. No payment was sent by the simulation.",

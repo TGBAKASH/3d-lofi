@@ -8,7 +8,9 @@ import {
   currentReview, localReview, reviewBinding, reviewContextKey, REVIEW_LIFETIME_MS, singleSuiTransfer, transferDraft, walletReadiness,
   type ReviewContext, type TestnetCheck,
 } from "../src/lib/review.ts";
-import { ALTERNATE_RECIPIENT, SAMPLE_RECIPIENT, testnetAccount } from "../src/lib/addresses.ts";
+import { testnetAccount } from "../src/lib/addresses.ts";
+const SAMPLE_RECIPIENT = "0x" + "ab".repeat(32);
+const ALTERNATE_RECIPIENT = "0x" + "de".repeat(32);
 import { runAdvisory } from "../src/lib/agents.ts";
 import { evidenceProposal } from "../src/lib/ledger.ts";
 import { transferFixture } from "./transferFixture.ts";

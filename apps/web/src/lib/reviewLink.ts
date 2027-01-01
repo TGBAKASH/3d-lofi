@@ -1,4 +1,5 @@
 import { formatAmount } from "../../../../packages/policy/src/amounts.ts";
+import { ACTIVE_NETWORK } from "./sui";
 import { useCitadel } from "./store";
 
 // Memory only. A handoff is an editable sentence, never a claim of authority.
@@ -10,7 +11,8 @@ export function rememberSelection(id?:string){selected=id;}
 export const proposedReview=()=>seed;
 export function clearSeed(){seed=undefined;}
 export function reviewPayment(recipient:string,amount:string,reference="",sender?:string,maker?:string){
-  seed={instruction:"Send "+formatAmount(amount,"SUI")+" SUI to "+recipient+" on Testnet",reference,sender,maker};
+  const label = ACTIVE_NETWORK === "mainnet" ? "Mainnet" : "Testnet";
+  seed={instruction:"Send "+formatAmount(amount,"SUI")+" SUI to "+recipient+" on "+label,reference,sender,maker};
   selected=undefined;
   useCitadel.setState({worldReview:null});
   window.location.hash="verify";

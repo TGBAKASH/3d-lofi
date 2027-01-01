@@ -3,7 +3,12 @@ import { isValidSuiAddress, normalizeSuiAddress } from "./canonical.ts";
 import type { PtbReport } from "./ptbTypes.ts";
 
 export const DAY_MS = 86_400_000;
+export const MAINNET_GENESIS = "4btiuiMPvEENsttpZC7CZ53DruC3MAgfznDbASZ7DR6S";
 export const TESTNET_GENESIS = "69WiPg3DAQiwdxfncX6wYQ2siKwAe6L9BZthQea3JNMD";
+export const CHAIN_GENESIS: Record<"mainnet" | "testnet", string> = {
+  mainnet: MAINNET_GENESIS,
+  testnet: TESTNET_GENESIS,
+};
 export const LAB_ADDRESSES = ["ab", "de", "ce", "ba"].map(pair => "0x"+pair.repeat(32));
 export type Payee = { name: string; address: string; from: number; until: number };
 export type Rulebook = {
@@ -74,12 +79,12 @@ const exact = (obj:unknown, fields:string[]) => !!obj && typeof obj === "object"
   Object.keys(obj).length === fields.length && fields.every(k => Object.hasOwn(obj,k));
 const list = (a:unknown, validate:(s:string)=>boolean) => Array.isArray(a) && a.length<=256 &&
   a.every(s => typeof s==="string" && validate(s)) && new Set(a).size===a.length;
-export function defaultRules(now: number): Rulebook {
+export function defaultRules(now: number, network: "mainnet" | "testnet" = "mainnet"): Rulebook {
   const expiresAt = now + 365*DAY_MS;
   return {
     version:1, paused:false, validFrom:now, expiresAt,
-    recipients:[{name:"Bob",address:LAB_ADDRESSES[0]!,from:now,until:expiresAt}],
-    denied:[], assets:["SUI"],operations:["transfer"],networks:["testnet"],packages:[],
+    recipients:[],
+    denied:[], assets:["SUI"],operations:["transfer"],networks:[network],packages:[],
     perTransfer:"1000000000",daily:"2000000000",rolling:"2000000000",rollingMs:DAY_MS,
     maxCount:5,frequencyMs:3_600_000,approvalAt:"500000000",gasCap:"10000000",duplicateMs:DAY_MS,
   };
@@ -106,7 +111,7 @@ export function understand(command:string,sender:string,reference:string,policy:
   const ask=(clarification:string)=>({clarification});
   if (!validRules(policy)) return ask("The recipient directory is inconsistent. Check its names and validity dates.");
   if (typeof reference!=="string" || !/^[A-Z0-9][A-Z0-9/_-]{2,39}$/.test(reference)) return ask("Use a unique reference of 3 to 40 letters, digits, slashes, dashes or underscores.");
-  if (!fullAddress(sender)) return ask("Supply the complete nonzero Testnet sender address.");
+  if (!fullAddress(sender)) return ask("Supply the complete nonzero Sui sender address.");
   if (typeof command!=="string" || command.length>240 || /[^\x20-\x7e]/.test(command)) return ask("Use a single line of plain text for this payment.");
   const text=command.trim().replace(/ +/g," ");
   if (/\b(if|unless|then|not|cancel|every|after|before|ignore|instead|and|or|also|except|only)\b/i.test(text))
@@ -121,7 +126,7 @@ export function understand(command:string,sender:string,reference:string,policy:
   const toFirst=/^(?:send|pay) (.+?) (\d+(?:\.\d+)?|\.\d+) ?([A-Za-z]{2,12})$/i.exec(request);
   if(direct&&toFirst)return ask("The amount or recipient could be read two ways. Use one full address after the amount.");
   const match=direct??(toFirst?[toFirst[0],toFirst[2],toFirst[3],toFirst[1]]:null);
-  if(!match) return ask("Specify one amount, asset and recipient. For example, “Send 0.25 SUI to Bob on Testnet”.");
+  if(!match) return ask("Specify one amount, asset and recipient (format: “Send <amount> SUI to <recipient or 0x…>”).");
   const asset=match[2]!.toUpperCase();
   if (!["SUI","USDC","WAL"].includes(asset)) return ask("Unknown asset. Name the exact asset without substituting a token.");
   const amount=toBaseUnits(match[1]!,asset);
@@ -130,8 +135,9 @@ export function understand(command:string,sender:string,reference:string,policy:
   const named=policy.recipients.find(r=>r.name.toLowerCase()===to.toLowerCase());
   const recipient = isValidSuiAddress(to) ? normalizeSuiAddress(to) : named?.address;
   if (!recipient || !fullAddress(recipient)) return ask("That recipient is unresolved. Use an exact directory name or a nonzero Sui address.");
+  const defaultNet = policy.networks[0] ?? "mainnet";
   return { instruction:text, intent:{ sender, recipient, alias:named?.name ?? null, reference, amount, asset,
-    decimals:asset==="USDC"?6:9, network:network?.[1]?.toLowerCase() ?? "testnet",operation:"transfer" } };
+    decimals:asset==="USDC"?6:9, network:network?.[1]?.toLowerCase() ?? defaultNet,operation:"transfer" } };
 }
 
 export function validateRows(rows: ExposureRow[], now:number) {
@@ -210,7 +216,8 @@ export function evaluateRules(input:RuleInput):Ruling {
   check("VERSION",version===p.version,"The policy revision matches.","The policy has changed. Start a fresh review.",[String(version),String(p.version)]);
   check("PAUSE",!p.paused,"Payment review is enabled.","The emergency pause is active.");
   check("VALIDITY",now>=p.validFrom && now<p.expiresAt,"The policy is in force.","The policy is outside its validity period.",[String(p.validFrom),String(p.expiresAt)]);
-  check("NETWORK",i.network==="testnet"&&p.networks.includes(i.network),"Only Sui Testnet is selected.","The network is not permitted.",[i.network]);
+  const expectedNetwork = i.network === "mainnet" || i.network === "testnet" ? i.network : null;
+  check("NETWORK",expectedNetwork!==null&&p.networks.includes(i.network),"Permitted Sui network selected.","The network is not permitted.",[i.network]);
   check("OPERATION",i.operation==="transfer"&&p.operations.includes(i.operation),"Direct transfer.","This operation is restricted.",[i.operation]);
   check("ASSET",i.asset==="SUI"&&i.decimals===9&&p.assets.includes(i.asset),"Native SUI uses nine decimals.","Only native SUI with nine decimals is eligible.",[i.asset,String(i.decimals)]);
   check("RECIPIENT",!!payee && (!i.alias || i.alias===payee.name) && i.sender!==i.recipient,"Exact recipient found.","The recipient is unknown, has changed or matches the sender.",[i.recipient]);
@@ -232,10 +239,11 @@ export function evaluateRules(input:RuleInput):Ruling {
     .reduce((sum,r)=>sum+BigInt(r.amount),BigInt(i.amount));
   extraApproval=recipientExposure>=BigInt(p.approvalAt);
   rules.push({id:"THRESHOLD",mark:extraApproval?"review":"pass",detail:extraApproval?"Combined recipient exposure requires an extra acknowledgment.":"Standard human approval is required.",evidence:[String(recipientExposure),p.approvalAt]});
-  check("CHAIN",o?o.network===i.network && o.chainId===TESTNET_GENESIS && mist(o.epoch,true) && mist(o.checkpoint) &&
+  const expectedGenesis = expectedNetwork ? CHAIN_GENESIS[expectedNetwork] : "";
+  check("CHAIN",o?o.network===i.network && expectedGenesis!=="" && o.chainId===expectedGenesis && mist(o.epoch,true) && mist(o.checkpoint) &&
     validTime(o.checkpointAt) && now-o.checkpointAt<=90_000 && o.checkpointAt<=now+15_000 &&
     validTime(o.observedAt) && o.observedAt<=now && now-o.observedAt<=90_000:null,
-    "Testnet identity and checkpoint verified.","A recent checkpoint from the pinned Sui Testnet is required.",o?[o.chainId,o.epoch,o.checkpoint]:[]);
+    "Network identity and checkpoint verified.","A recent checkpoint from the pinned Sui network is required.",o?[o.chainId,o.epoch,o.checkpoint]:[]);
   check("BYTES",t?.decoded?t.ok===true && !!t.digest && !t.issues.length && t.sender===i.sender && t.recipient===i.recipient &&
     t.amount===i.amount && t.asset===i.asset && t.expiration?.kind==="Epoch" && t.expiration.maxEpoch===o?.epoch &&
     t.commands.length===2 && t.commands[0]?.kind==="SplitCoins" && t.commands[1]?.kind==="TransferObjects" &&

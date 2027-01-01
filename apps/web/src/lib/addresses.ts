@@ -1,12 +1,16 @@
 import { isValidSuiAddress, normalizeSuiAddress } from "../../../../packages/policy/src/index.ts";
 
-export const SAMPLE_RECIPIENT = "0x" + "ab".repeat(32);
-export const ALTERNATE_RECIPIENT = "0x" + "de".repeat(32);
+// Internal safety guard for synthetic test addresses so they can never reach signing.
+const RESERVED_TEST_ADDRESSES = new Set([
+  "0x" + "ab".repeat(32),
+  "0x" + "de".repeat(32),
+  "0x" + "ce".repeat(32),
+  "0x" + "ba".repeat(32),
+]);
 
-/** The two built-in examples never identify a verified payee. */
+/** Internal check preventing synthetic test addresses from being treated as verified payees. */
 export function sampleAddress(value: string) {
-  const address = normalizeSuiAddress(value);
-  return address === SAMPLE_RECIPIENT || address === ALTERNATE_RECIPIENT;
+  return RESERVED_TEST_ADDRESSES.has(normalizeSuiAddress(value));
 }
 
 export function testnetAccount(account: { address: string; chains: readonly string[] } | null) {

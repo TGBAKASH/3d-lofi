@@ -6,7 +6,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { packModels } from "../../../tools/optimize-models.mjs";
 import { createDefaultPolicy, createSuiProposal } from "../../../packages/policy/src/index.ts";
-import { SAMPLE_RECIPIENT } from "../src/lib/addresses.ts";
+const SAMPLE_RECIPIENT = "0x" + "ab".repeat(32);
 import { localReview } from "../src/lib/review.ts";
 import type { WorldReview } from "../src/lib/store.ts";
 import { buildGuardian } from "../src/world/guardianRig.ts";
@@ -41,11 +41,11 @@ test("all district halls are named once, the approach and station instruments re
   const kit=await source("citadel_atelier");
   const plan=alpineLayout();
   assert.deepEqual(plan,alpineLayout());
-  assert.equal(new Set(Object.values(atelier)).size,6);
-  assert.equal(sites.length,6);
-  assert.equal(avenues.length,5);
+  assert.equal(new Set(Object.values(atelier)).size,5);
+  assert.equal(sites.length,5);
+  assert.equal(avenues.length,4);
   assert.equal(plan.towers.length,9);
-  assert.equal(plan.lamps.length,54);
+  assert.equal(plan.lamps.length,46);
   assert(plan.groves.every(part=>part.length>8));
   for(const site of sites) assert(kit.getObjectByName(atelier[site.id]));
   const {pos}=framing("gate",false,null,1.1);
@@ -196,7 +196,6 @@ test("the route state follows the selected transfer and never invents execution"
     assert.equal(findings.GLACIER,"unknown");
   }
   assert.equal(selected("FAILED").paths.execution,"stopped");
-  assert.equal(selected("FAILED").paths.redteam,"rest");
   const blocked=selected("SIMULATING",{SENTINEL:"blocked",RIPPLE:"attention"});
   assert.equal(blocked.shield,"blocked");
   assert.equal(blocked.paths.treasury,"stopped");

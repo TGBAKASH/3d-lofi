@@ -60,9 +60,9 @@ function instructionHint(text: string, swap: boolean, invalidDestination = false
   if (invalidDestination) {
     return "Enter “treasury” or one address starting with 0x followed by 1 to 64 hexadecimal digits. Names cannot be resolved here.";
   }
-  if (swap) return "Specify one input amount and both assets, for example “Swap up to 0.5 SUI for USDC”.";
+  if (swap) return "Specify one input amount and both assets (format: “Swap up to <amount> SUI for USDC”).";
   if (!/^(?:send|transfer|pay)\b/i.test(text)) {
-    return "Start with “Send”, “Transfer” or “Pay” for a payment. The only swap example exchanges SUI for USDC.";
+    return "Start with “Send”, “Transfer” or “Pay” for a payment, or “Swap” for SUI to USDC.";
   }
   const payment = text.slice(text.indexOf(" ") + 1);
   if (/^(?:\d+(?:\.\d+)?|\.\d+) ?(?:sui|usdc|wal)(?: to)?$/i.test(payment)) {
@@ -72,9 +72,9 @@ function instructionHint(text: string, swap: boolean, invalidDestination = false
     return "Specify the asset after the amount. This checker recognizes SUI, USDC and WAL. Only SUI supports simulation.";
   }
   if (!/^(?:\d+(?:\.\d+)?|\.\d+) ?(?:sui|usdc|wal)\b/i.test(payment)) {
-    return "Enter one positive amount in plain decimals before the asset, for example “Send 0.25 SUI to treasury”.";
+    return "Enter one positive amount in plain decimals before the asset (format: “Send <amount> SUI to treasury”).";
   }
-  return "Use one amount, asset and recipient, for example “Send 0.25 SUI to treasury” or “Send 0.25 SUI to 0xabc”.";
+  return "Use one amount, asset and recipient (format: “Send <amount> SUI to <0x… or treasury>”).";
 }
 
 /** Keep field edits and sentence amounts on the same exact decimal boundary. */

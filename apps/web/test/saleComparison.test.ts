@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { exampleCase, type DeskCase } from "../src/risk/case.ts";
+import type { DeskCase } from "../src/risk/case.ts";
+import { exampleCase } from "./deskFixture.ts";
 import { compareCases, evaluatePin, repricePin } from "../src/risk/compare.ts";
 
 const sample = exampleCase();

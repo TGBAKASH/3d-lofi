@@ -145,7 +145,7 @@ export default {
         const h = baseHeaders(false, {
           Vary: 'Origin',
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'content-type, authorization, x-citadel-practice',
+          'Access-Control-Allow-Headers': 'content-type, authorization',
           'Access-Control-Max-Age': '600',
         });
         if (origin) h.set('Access-Control-Allow-Origin', origin);
@@ -171,7 +171,7 @@ export default {
       const fwdHeaders = new Headers();
       fwdHeaders.set('X-Citadel-Edge-Secret', env.CITADEL_EDGE_SECRET);
       fwdHeaders.set('Origin', url.origin);
-      for (const name of ['content-type', 'authorization', 'x-citadel-practice', 'accept']) {
+      for (const name of ['content-type', 'authorization', 'accept']) {
         const val = request.headers.get(name);
         if (val) fwdHeaders.set(name, val);
       }

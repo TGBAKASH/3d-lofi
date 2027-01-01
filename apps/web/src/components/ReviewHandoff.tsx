@@ -30,19 +30,17 @@ function Outcome({ label, result }: { label: string; result: Allowance }) {
 export function ReviewHandoff({ review, changed }: { review: Review; changed: boolean }) {
   const handoff = handoffFor(review);
   if (!handoff) return <>{review.notes.map((note, i) => <p className="muted" key={i}>{note}</p>)}</>;
-  const { forecast, review: local, number, sample } = handoff;
-  const history = sample ? "Sample" : "This browser";
+  const { forecast, review: local, number } = handoff;
   const time = forecast?.pinnedAt !== undefined ? localTime(forecast.pinnedAt, true) : timeLabel(forecast?.offset ?? 0);
   return <section className="review-handoff" aria-label="Forecast and local review">
-    <h3>Request {number} from the {sample ? "sample" : "browser"} rehearsal · 24h allowance</h3>
+    <h3>Request {number} · 24h allowance</h3>
     <dl>
-      {forecast && <Outcome label={`Forecast · ${history} · ${time}`} result={forecast}/>}
+      {forecast && <Outcome label={`Forecast · This browser · ${time}`} result={forecast}/>}
       <Outcome label={`${changed ? "Previous review" : "Review"} · This browser · ${localTime(local.at, true)}`} result={local}/>
     </dl>
     <p>
       {forecast ? <>
-        {sample ? <>The forecast counted {sui(forecast.spent)} SUI in sample payments. </>
-          : forecast.spent < local.spent ? <>By the forecast time, {sui(local.spent - forecast.spent)} SUI would leave the 24-hour window. </>
+        {forecast.spent < local.spent ? <>By the forecast time, {sui(local.spent - forecast.spent)} SUI would leave the 24-hour window. </>
           : forecast.spent > local.spent && <>The forecast counted {sui(forecast.spent)} SUI in recorded payments. </>}
         {forecast.priorities.length > 0 &&
           <>{forecast.priorities.map(n => "#" + n).join(", ")} would use {sui(forecast.prioritySpend)} SUI first. </>}

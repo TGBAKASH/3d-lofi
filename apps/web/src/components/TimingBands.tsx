@@ -3,7 +3,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { DAY, type ProjectionFrame } from "../../../../packages/policy/src/index.ts";
 import { usePlan } from "../lib/rehearsal";
 import { containsTime, type TimingAnalysis, type TimingInterval } from "../lib/timing";
-import { localTime, sui, timeLabel } from "../WindowChart";
+import { localTime, sui } from "../WindowChart";
 
 const percent = (offset: number) => offset / DAY * 100 + "%";
 
@@ -18,10 +18,10 @@ function Track({ intervals, now, offset }: { intervals: TimingInterval[]; now: n
 /** The entire timeline is derived from the policy rows. Separated openings
  * matter when an earlier request starts fitting and takes capacity back. */
 export function TimingBands({ timing, frame, offset }: { timing: TimingAnalysis; frame: ProjectionFrame; offset: number }) {
-  const { selected, select, jumpTo, sample } = usePlan();
+  const { selected, select, jumpTo } = usePlan();
   const [open, setOpen] = useState<number | null>(null);
   const { now } = timing;
-  const label = (t:number) => t === now ? "Now" : sample ? timeLabel(t-now) : localTime(t,true);
+  const label = (t:number) => t === now ? "Now" : localTime(t,true);
   const rows = [...timing.requests, timing.plan];
   const combined = rows.length-1;
   const expanded = useRef<HTMLDivElement>(null);

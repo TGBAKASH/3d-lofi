@@ -54,11 +54,11 @@ type PlanState = PlanDraft & {
 };
 
 export const usePlan = create<PlanState>((set, get) => ({
-  requests: [newDraft("GLACIER", "0.75")], selected: 0, cursor: { offset: 0 }, sample: true, modified: false, staged: false,
+  requests: [newDraft("GLACIER", "")], selected: 0, cursor: { offset: 0 }, sample: false, modified: false, staged: false,
   undo: () => set(s => s.previous ? { ...s.previous.draft, previous: undefined } : s),
   dismissUndo: () => set({ previous: undefined }),
   select: index => { if (get().requests[index]) set({ selected: index }); },
-  chooseAgent: agent => { if (!get().modified) set({ requests: [newDraft(agent, "0.75")] }); },
+  chooseAgent: agent => { if (!get().modified) set({ requests: [newDraft(agent, "")] }); },
   edit: patch => set(s => ({
     requests: s.requests.map((d, i) => s.selected === i ? { ...d, ...patch } : d),
     modified: true, previous: undefined,
@@ -68,7 +68,7 @@ export const usePlan = create<PlanState>((set, get) => ({
     if (requests.length >= MAX_REQUESTS) return;
     const draft = requests[selected]!;
     set({
-      requests: [...requests, { ...draft, amount: requests.length === 1 ? "0.4" : "" }],
+      requests: [...requests, { ...draft, amount: "" }],
       selected: requests.length, modified: true, previous: undefined,
     });
   },
@@ -92,7 +92,7 @@ export const usePlan = create<PlanState>((set, get) => ({
   setOffset: offset => set({ cursor: { offset }, staged: false }),
   jumpTo: (when, now) => set({ cursor: jumpCursor(when, now, projectionInputs()), staged: false }),
   reset: () => set(s => ({
-    requests: [newDraft("GLACIER", "0.75")], selected: 0, cursor: { offset: 0 }, sample: true, modified: false, staged: false,
+    requests: [newDraft("GLACIER", "")], selected: 0, cursor: { offset: 0 }, sample: false, modified: false, staged: false,
     previous: s.modified ? backup(s, "reset") : s.previous,
   })),
   load: plan => set(s => ({

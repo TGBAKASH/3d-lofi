@@ -2,7 +2,7 @@ import { GitCompareArrows } from "lucide-react";
 import type { StageEstimate, StageRow } from "../../../../packages/policy/src/index.ts";
 import { usePlan, useStages } from "../lib/rehearsal";
 import { explainStage, orderTradeOff, rowLabel } from "../lib/order";
-import { localTime, sui, timeLabel } from "../WindowChart";
+import { localTime, sui } from "../WindowChart";
 import "../order.css";
 
 function Overview({ estimate, name, rule }: { estimate: StageEstimate; name: string; rule: string }) {
@@ -34,15 +34,14 @@ function Explanation({ name, row, when }: { name: string; row: StageRow; when: W
 }
 
 export function OrderComparison() {
-  const { sample, selected, select } = usePlan();
+  const { selected, select } = usePlan();
   const { comparison, error } = useStages();
   if (!comparison) return <p role="alert" className="notice">{error}</p>;
   const { now, horizon, strict, flexible, requested } = comparison;
-  const when = (at: number) => at === now ? "Now" : at === horizon ? "+24h" :
-    sample ? timeLabel(at - now) : localTime(at, true);
+  const when = (at: number) => at === now ? "Now" : at === horizon ? "+24h" : localTime(at, true);
   return <section className="stage-comparison" aria-label="Payments in stages">
     <header>
-      <div className="micro"><GitCompareArrows size={15}/> In stages · {sample ? "Sample" : "Browser"} · 24h</div>
+      <div className="micro"><GitCompareArrows size={15}/> In stages · Browser · 24h</div>
       <h3>Which request fits first?</h3>
       <p>Start now with {sui(requested)} SUI requested. Each payment that fits uses some of the allowance for later requests.</p>
     </header>

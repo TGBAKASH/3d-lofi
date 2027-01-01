@@ -7,6 +7,7 @@ import { understand } from "../../../../packages/policy/src/rulebook.ts";
 import { terminal, type ReviewCase, type Snapshot } from "../../../../packages/policy/src/lifecycle.ts";
 import { shortAddress } from "../../../../packages/policy/src/canonical.ts";
 import { useCitadel } from "../lib/store";
+import { ACTIVE_NETWORK, NETWORK_LABEL } from "../lib/sui";
 import { proposedReview } from "../lib/reviewLink";
 import { Brand } from "../components/Brand";
 import { CopyText, Pending } from "../components/ui";
@@ -47,7 +48,7 @@ function ServiceHealth({view:v,stale}:{view:Snapshot;stale:boolean}){
     <h3><Activity/> System health</h3>
     <dl className="vf-facts">
       <div><dt>Journal integrity</dt><dd>{stale?"Refresh needed":"Verified"}</dd></div>
-      <div><dt>Testnet provider</dt><dd>{stale?"Unknown":h.chain==="unchecked"?"Not checked":h.chain==="current"?"Recent read":h.chain==="stale"?"Stale":"Unavailable"}</dd></div>
+      <div><dt>{NETWORK_LABEL} provider</dt><dd>{stale?"Unknown":h.chain==="unchecked"?"Not checked":h.chain==="current"?"Recent read":h.chain==="stale"?"Stale":"Unavailable"}</dd></div>
       <div><dt>Rulebook</dt><dd>v{v.policy.version} · {v.policy.paused?"Paused":v.now<v.policy.validFrom?"Scheduled":v.now>=v.policy.expiresAt?"Expired":"Active"}</dd></div>
     </dl>
     <small>{h.observedAt?"Last successful provider read · "+when(h.observedAt):"Network checks run only when required for a payment."}</small>
@@ -80,31 +81,31 @@ function Start({service:s,go}:Props){
   return <div className="vf-columns">
     <div className="stack">
       <form className="vf-panel stack" onSubmit={create} aria-label="New transfer" noValidate>
-        <div className="split-title"><h2>Plan a payment</h2><span className="micro">Sui Testnet</span></div>
+        <div className="split-title"><h2>Plan a payment</h2><span className="micro">{NETWORK_LABEL}</span></div>
         <p>Enter a single transfer. Check the plan here before saving it to the journal.</p>
         {team&&<p className="notice">{canCreate?"Use the exact reference, amount and recipient from a payment you initiated and the team approved.":"This role can inspect records. Only a maker may start a payment."} <a href="#control">Approval queue</a></p>}
         <fieldset disabled={!canCreate||!!s.busy} className="stack">
           <label className="field"><span>Payment instruction</span>
             <textarea value={instruction} autoComplete="off" spellCheck={false} rows={2}
-              placeholder="Send 0.25 SUI to Bob on Testnet" onChange={e=>setInstruction(e.target.value)}/></label>
+              placeholder="Send <amount> SUI to <recipient or 0x…>" onChange={e=>setInstruction(e.target.value)}/></label>
           <small>Use a directory name or exact Sui address. Leave out private keys, recovery phrases and personal notes.</small>
           <div className="field">
             <div className="split-title"><label htmlFor="vf-sender">Public sender address</label>
               {walletAddress&&<button type="button" className="text-action" onClick={()=>setSender(walletAddress)}>Use connected account</button>}</div>
-            <input id="vf-sender" value={sender} onChange={e=>setSender(e.target.value)} placeholder="0x… · full Testnet address" autoComplete="off" spellCheck={false}/>
+            <input id="vf-sender" value={sender} onChange={e=>setSender(e.target.value)} placeholder="0x… · full Sui address" autoComplete="off" spellCheck={false}/>
           </div>
           <label className="field"><span>Payment reference</span>
-            <input value={reference} onChange={e=>setReference(e.target.value.replace(/[a-z]/g,n=>n.toUpperCase()))} autoComplete="off" spellCheck={false} placeholder="INV-1042"/></label>
+            <input value={reference} onChange={e=>setReference(e.target.value.replace(/[a-z]/g,n=>n.toUpperCase()))} autoComplete="off" spellCheck={false} placeholder="REF-001"/></label>
           <small>Use a unique reference for this payment. An existing reference cannot be spent twice.</small>
         </fieldset>
         {!ready&&showHelp&&<p className="notice" role="alert">{plan.clarification}</p>}
         {ready&&<Plan intent={plan.intent}/>}
         <div className="split-title"><button type="submit" className="btn btn-primary" disabled={disabled}>Create draft <ArrowRight/></button>
           <button type="button" className="text-action" onClick={()=>go("rules")}>Manage recipient permissions <ChevronRight size={15}/></button></div>
-        <small>Creating a draft saves the instruction and addresses. Testnet checks run in the next step. A matching wallet is required only for signing.</small>
+        <small>Creating a draft saves the instruction and addresses. On-chain checks run in the next step. A matching wallet is required only for signing.</small>
       </form>
       <button className="vf-inspect-link" onClick={()=>go("bytes")}><ScanSearch/>
-        <span>Explore the 3D transaction inspector<small>Compare unsigned bytes, or try an example with a changed recipient.</small></span><ArrowUpRight/></button>
+        <span>Explore the 3D transaction inspector<small>Decode raw Base64 BCS transaction bytes or verify a private review JSON export.</small></span><ArrowUpRight/></button>
     </div>
     <aside className="stack">
       <BudgetSummary budget={v.budget} policy={v.policy}/>
@@ -266,7 +267,7 @@ export function Verification(){
     </div></header>
     <div className="vf-inner vf-main stack">
       <div className="split-title vf-title">
-        <div><span className="micro"><i className="stripes"/> Sui Testnet · {v?.mode==="team"?v.actor.name+" / "+v.actor.role:v?.mode==="local"?"Local journal":"Review service"}</span>
+        <div><span className="micro"><i className="stripes"/> {NETWORK_LABEL} · {v?.mode==="team"?v.actor.name+" / "+v.actor.role:v?.mode==="local"?"Local journal":"Review service"}</span>
           <h1>Verified transfers</h1></div>
         <div className="actions">
           {!!v?.selected&&<button className="btn" disabled={!!busy||s.signatureReady} onClick={()=>{s.newReview();go("review");}}><Plus/>New review</button>}

@@ -2,10 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Transaction } from "@mysten/sui/transactions";
 import { compareBcsBytes } from "@mysten/sui/bcs";
 import { inspectPtb, PTB_INCLUDE, type PtbReport } from "../../../../packages/policy/src/ptb.ts";
-import { TESTNET_GENESIS, mist } from "../../../../packages/policy/src/rulebook.ts";
+import { CHAIN_GENESIS, mist } from "../../../../packages/policy/src/rulebook.ts";
 import { isValidTransactionDigest } from "@mysten/sui/utils";
 import { normalizeSuiAddress } from "../../../../packages/policy/src/index.ts";
-import { CITADEL_PACKAGE_ID, DEMO_VAULT_ID, dAppKit } from "./sui";
+import { ACTIVE_GRAPHQL, ACTIVE_NETWORK, CITADEL_PACKAGE_ID, DEFAULT_VAULT_ID, NETWORK_LABEL, dAppKit } from "./sui";
 import { decodeVault, nativeSui, readEvents } from "./networkData";
 import { GRANT_PAGE_SIZE, readGrantList } from "./vaultGrants";
 import type { TransferParams } from "./review";
@@ -14,7 +14,6 @@ import {
 } from "./transferReceipt";
 
 export type { CitadelOnChainEvent } from "./networkData";
-const GRAPHQL_TESTNET = "https://graphql.testnet.sui.io/graphql";
 const SUI_CLOCK = "0x6";
 const signalWithTimeout = (signal: AbortSignal) => AbortSignal.any([signal, AbortSignal.timeout(10_000)]);
 
@@ -23,7 +22,7 @@ export function useChainBalances(address: string | null) {
     queryKey: ["sui-balances", address],
     enabled: Boolean(address), retry: false, staleTime: 30_000, gcTime: 0, networkMode: "always",
     queryFn: async ({ signal }) => {
-      const client = dAppKit.getClient("testnet");
+      const client = dAppKit.getClient(ACTIVE_NETWORK);
       const timeout = signalWithTimeout(signal);
       const balances = [];
       let cursor: string | undefined;
@@ -51,11 +50,11 @@ export function useChainBalances(address: string | null) {
   };
 }
 
-export function useVaultState(vaultId: string = DEMO_VAULT_ID) {
+export function useVaultState(vaultId: string = DEFAULT_VAULT_ID) {
   const q = useQuery({
     queryKey: ["citadel-vault", CITADEL_PACKAGE_ID, vaultId], retry: false, staleTime: 30_000, networkMode: "always",
     queryFn: async ({ signal }) => {
-      const { object } = await dAppKit.getClient("testnet").getObject({
+      const { object } = await dAppKit.getClient(ACTIVE_NETWORK).getObject({
         objectId: vaultId, include: { content: true }, signal: signalWithTimeout(signal),
       });
       return decodeVault(object, CITADEL_PACKAGE_ID, vaultId);
@@ -63,7 +62,7 @@ export function useVaultState(vaultId: string = DEMO_VAULT_ID) {
   });
   return {
     state: q.isError ? null : q.data ?? null, loading: q.isFetching,
-    error: q.isError ? "Could not verify this vault on Sui Testnet. Check the object ID or retry." : null,
+    error: q.isError ? "Could not verify this vault on " + NETWORK_LABEL + ". Check the object ID or retry." : null,
     refresh: q.refetch, checkedAt: q.dataUpdatedAt,
   };
 }
@@ -74,7 +73,7 @@ export function useVaultGrants(vaultId: string) {
     queryKey: ["citadel-grants", CITADEL_PACKAGE_ID, vaultId],
     enabled: false, retry: false, gcTime: 0, networkMode: "always",
     queryFn: async ({ signal }) => {
-      const client = dAppKit.getClient("testnet");
+      const client = dAppKit.getClient(ACTIVE_NETWORK);
       const timeout = signalWithTimeout(signal);
       return readGrantList(vaultId, CITADEL_PACKAGE_ID, cursor => client.listDynamicFields({
         parentId: vaultId, cursor, limit: GRANT_PAGE_SIZE, include: { value: true }, signal: timeout,
@@ -94,11 +93,11 @@ export async function fetchCitadelEvents(signal: AbortSignal) {
       nodes { timestamp transaction { digest } contents { type { repr } json } }
     }
   }`;
-  const res = await fetch(GRAPHQL_TESTNET, {
+  const res = await fetch(ACTIVE_GRAPHQL, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ query }), signal: signalWithTimeout(signal),
   });
-  if (!res.ok) throw new Error("Testnet event query failed.");
+  if (!res.ok) throw new Error(NETWORK_LABEL + " event query failed.");
   return readEvents(await res.json(), CITADEL_PACKAGE_ID).sort((a,b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
 }
 
@@ -109,7 +108,7 @@ export async function readTransferReceipt(target: ReceiptTarget, signal: AbortSi
     return { status: "unknown", reason: "different" };
   }
   try {
-    const result = await dAppKit.getClient("testnet").getTransaction({
+    const result = await dAppKit.getClient(ACTIVE_NETWORK).getTransaction({
       digest: target.digest, include: { effects: true, balanceChanges: true, bcs: true },
       signal: signalWithTimeout(signal),
     });
@@ -126,7 +125,7 @@ export async function readTransferReceipt(target: ReceiptTarget, signal: AbortSi
 export async function prepareSuiTransfer(params: TransferParams, signal: AbortSignal):
   Promise<SimulationReport> {
   try {
-    const client = dAppKit.getClient("testnet");
+    const client = dAppKit.getClient(ACTIVE_NETWORK);
     const tx = new Transaction();
     tx.setSender(params.sender);
     const [coin] = tx.splitCoins(tx.gas, [params.amount]);
@@ -140,7 +139,7 @@ export async function prepareSuiTransfer(params: TransferParams, signal: AbortSi
     return checkSimulation(params, transaction, sim);
   } catch {
     return { detail: { status: "unsupported", messages: [
-      "Could not prepare a Testnet transfer. Check the connection and available SUI for the amount and gas.",
+      "Could not prepare a " + NETWORK_LABEL + " transfer. Check the connection and available SUI for the amount and gas.",
     ] } };
   }
 }
@@ -157,14 +156,14 @@ export interface VaultSimulation {
  * matching sender, call and effects digest even for a read-only dry run.
  * A provider report is never treated as a verified payment or a receipt. */
 async function simulateVault(tx: Transaction, method: string): Promise<VaultSimulation> {
-  const client = dAppKit.getClient("testnet");
+  const client = dAppKit.getClient(ACTIVE_NETWORK);
   const signal = AbortSignal.timeout(15_000);
   const sender = tx.getData().sender;
   const { response: anchor } = await client.ledgerService.getServiceInfo({}, { abort: signal });
   const time = Number(anchor.timestamp?.seconds) * 1000 + Math.floor(Number(anchor.timestamp?.nanos)/1e6);
-  if (!sender || anchor.chain !== "testnet" || anchor.chainId !== TESTNET_GENESIS ||
+  if (!sender || anchor.chain !== ACTIVE_NETWORK || anchor.chainId !== CHAIN_GENESIS[ACTIVE_NETWORK] ||
       !mist(String(anchor.epoch), true) || !Number.isSafeInteger(time) || time > Date.now()+15_000 || time < Date.now()-90_000)
-    throw new Error("Testnet checkpoint unavailable.");
+    throw new Error(NETWORK_LABEL + " checkpoint unavailable.");
   tx.setExpiration({ Epoch: String(anchor.epoch) });
   const bytes = await tx.build({ client });
   signal.throwIfAborted();
@@ -286,8 +285,8 @@ export async function previewAgentRevocation(sender: string, vaultId: string, ag
 }
 
 export function explorerTxUrl(digest: string): string {
-  return `https://suiscan.xyz/testnet/tx/${digest}`;
+  return `https://suiscan.xyz/${ACTIVE_NETWORK}/tx/${digest}`;
 }
 export function explorerObjectUrl(id: string): string {
-  return `https://suiscan.xyz/testnet/object/${id}`;
+  return `https://suiscan.xyz/${ACTIVE_NETWORK}/object/${id}`;
 }

@@ -7,7 +7,8 @@ import {
 import { runAdvisory, guardianRoles } from "../lib/agents";
 import { externalExplanation, SharingStopped, type AiDestination, type ExternalNote } from "../lib/api";
 import { currentReview, singleSuiTransfer, transferDraft } from "../lib/review";
-import { ALTERNATE_RECIPIENT, sampleAddress } from "../lib/addresses";
+import { sampleAddress } from "../lib/addresses";
+import { NETWORK_LABEL } from "../lib/sui";
 import { useNow, usePlan, useActivityAhead } from "../lib/rehearsal";
 import { evidenceSaved, ledgerCurrent, useCitadel, type Review } from "../lib/store";
 import { IntentComparison } from "./IntentComparison";
@@ -16,14 +17,7 @@ import { DecisionPill, Pending, RuleReport } from "./ui";
 import { CouncilChecks } from "./CouncilChecks";
 import { InstructionEditor } from "./InstructionEditor";
 
-const standard = "Send 0.25 SUI to the approved treasury address";
 const instructionLimit = 440;
-const examples = [
-  { label: "0.25 SUI", text: standard },
-  { label: "Over limit", text: "Send 2.5 SUI to treasury" },
-  { label: "Changed recipient", text: standard, changed: true },
-  { label: "Swap example", text: "Swap up to 0.5 SUI for USDC" },
-];
 
 // An incomplete sentence belongs to its active review, never a reusable plan.
 const unfinished = new WeakMap<Review, { text: string; agent: AgentId }>();
@@ -41,22 +35,21 @@ function InstructionForm({ input }: { input: RefObject<HTMLTextAreaElement | nul
   }, [review, text, agent]);
   const tooLong = text.length > instructionLimit;
   const checkable = !!text.trim() && !tooLong && !ahead;
-  function submit(instruction: string, changed: boolean, example: boolean) {
+  function submit(instruction: string) {
     const { policy, inspect } = useCitadel.getState();
     const parsed = parseInstruction(instruction, {
       vaultId: policy.vaultId, safeRecipient: policy.allowedRecipients[0] ?? "",
       safePackage: policy.allowedPackages[0] ?? "", agentId: agent,
-      tamperRecipient: changed ? ALTERNATE_RECIPIENT : undefined,
     });
-    inspect(parsed.proposal, parsed.notes, example ? "example" : "instruction");
+    inspect(parsed.proposal, parsed.notes, "instruction");
     const next = useCitadel.getState().review;
-    if (!example && next?.proposal.id === parsed.proposal.id && parsed.kind !== "ambiguous") setText("");
+    if (next?.proposal.id === parsed.proposal.id && parsed.kind !== "ambiguous") setText("");
   }
-  return <form className="stack" onSubmit={e => { e.preventDefault(); if (checkable) submit(text, false, false); }}>
+  return <form className="stack" onSubmit={e => { e.preventDefault(); if (checkable) submit(text); }}>
     <div className="field">
       <label htmlFor="request-text">Transfer instruction</label>
       {/* Native maxLength can turn a paste containing two requests into one valid command. */}
-      <textarea ref={input} id="request-text" value={text} placeholder={standard} rows={2} spellCheck={false}
+      <textarea ref={input} id="request-text" value={text} placeholder="Send <amount> SUI to <0x… or treasury>" rows={2} spellCheck={false}
         aria-invalid={tooLong} aria-describedby={tooLong ? "instruction-limit" : undefined}
         onChange={e => setText(e.target.value)}/>
       {tooLong && <small className="alert-banner" role="alert" id="instruction-limit">
@@ -69,11 +62,7 @@ function InstructionForm({ input }: { input: RefObject<HTMLTextAreaElement | nul
       </select>
       <button type="submit" className="btn btn-primary" disabled={!checkable}>Check request <ArrowRight/></button>
     </div>
-    <div className="chip-row" aria-label="Local examples">
-      <span className="micro">Try</span>
-      {examples.map(ex => <button type="button" className="filter-chip" disabled={ahead} key={ex.label} onClick={() => submit(ex.text, !!ex.changed, true)}>{ex.label}</button>)}
-    </div>
-    <small>Use “Send 0.25 SUI to treasury” or replace treasury with a full address. Only one request at a time. This checks local rules.</small>
+    <small>Use “Send &lt;amount&gt; SUI to treasury” or replace treasury with a full address. Only one request at a time. This checks local rules.</small>
   </form>;
 }
 
@@ -149,7 +138,6 @@ function Result({ review, fix }: { review: Review; fix: () => void }) {
   const saved = evidenceSaved(ctx, review.evidenceId);
   const ahead = useActivityAhead();
   const allowed = isExecutable(decision) && singleSuiTransfer(proposal);
-  const mismatch = detectMismatches(proposal).length > 0;
   const [replace, setReplace] = useState(false);
   const heading = useRefHeading(review.evidenceId);
   return <>
@@ -160,7 +148,7 @@ function Result({ review, fix }: { review: Review; fix: () => void }) {
         {storageError && <p className="notice">This tab cannot verify saved activity. The result is illustrative. Saving, sharing and wallet review are paused.</p>}
         <IntentComparison proposal={proposal}/>
         {draft && sampleAddress(draft.recipient) &&
-          <p className="notice">Sample recipient · You can simulate this example. Wallet signing is disabled for this address.</p>}
+          <p className="notice">Reserved test address. Wallet signing is disabled for this recipient.</p>}
         <ReviewHandoff review={review} changed={changed}/>
         {review.source === "instruction" && !proposal.intent.commands.length &&
           <button className="text-action" onClick={fix}>Fix instruction <ArrowRight size={15}/></button>}
@@ -172,18 +160,11 @@ function Result({ review, fix }: { review: Review; fix: () => void }) {
         {decision.failures.map(rule => <div className={rule.status === "fail" ? "alert-banner" : "notice"} key={rule.id}>
           <strong>{rule.title}</strong><p>{rule.detail}</p>
         </div>)}
-        {!decision.failures.length && <p className="info-banner">This request fits the local policy. No Testnet simulation has run.</p>}
+        {!decision.failures.length && <p className="info-banner">This request fits the local policy. No network simulation has run.</p>}
         <div className="actions">
           {allowed && <button className="btn btn-primary" disabled={changed || !!storageError} onClick={() => setDistrict("execution")}>
             Continue to simulation <ArrowRight/>
           </button>}
-          {mismatch && review.source === "example" && <button className="btn btn-primary" disabled={ahead} onClick={() => {
-            const p = parseInstruction(standard, {
-              vaultId: ctx.policy.vaultId, safeRecipient: proposal.declared.recipient ?? "",
-              safePackage: ctx.policy.allowedPackages[0] ?? "", agentId: proposal.agentId,
-            });
-            inspect(p.proposal, p.notes, "example");
-          }}>Check original example</button>}
           {draft && review.source === "lab" && <button className="btn" onClick={() => setDistrict("gate")}>Back to plan</button>}
           <InstructionEditor review={review} changed={changed}/>
           {draft && review.source !== "lab" && <button className="btn" onClick={() => setReplace(true)}>Edit in lab</button>}
@@ -228,7 +209,7 @@ export function TribunalPanel() {
     <section className="panel">
       <div className="panel-head"><h2>{!review ? "Review an instruction" :
         review.source === "instruction" && !review.proposal.intent.commands.length ? "Complete the instruction" : "Check another request"}</h2><ShieldCheck className="section-icon" size={21}/></div>
-      <div className="panel-body stack"><InstructionForm input={input}/><a href="#verify">Review actual Testnet payment bytes <ArrowRight size={15}/></a></div>
+      <div className="panel-body stack"><InstructionForm input={input}/><a href="#verify">Review actual {NETWORK_LABEL} payment bytes <ArrowRight size={15}/></a></div>
     </section>
   </>;
 }

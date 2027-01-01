@@ -47,12 +47,12 @@ export function runAdvisory(proposal: Proposal, decision: PolicyDecision, eviden
           : "No recipient check is available.";
   const route = !single ? "Only single matching SUI transfers can be simulated and sent here."
     : hardStop ? "Resolve the local checks before requesting a network simulation."
-      : sampleAddress(single.to) ? "This example can be simulated. Wallet signing is disabled for sample addresses."
-        : "No Testnet result yet. A simulation needs the connected account, exact amount and recipient.";
+      : sampleAddress(single.to) ? "Reserved test address. Wallet signing is disabled for this recipient."
+        : "No simulation result yet. A simulation needs the connected account, exact amount and recipient.";
   const attention = hardStop?.detail ?? (!single
     ? "This is a local review only. It cannot proceed to wallet signing."
     : extra ? "This amount reaches your extra approval threshold. Check the exact amount and recipient."
-      : "Within the local limits. A separate Testnet simulation is still required.");
+      : "Within the local limits. A separate on-chain simulation is still required.");
   return [
     { agentId: "GLACIER", title: "What was requested", advisory: true, summary: request ?? "No complete payment was declared." },
     { agentId: "SENTINEL", title: "Recipient and amount", advisory: true, summary: comparison + claims },

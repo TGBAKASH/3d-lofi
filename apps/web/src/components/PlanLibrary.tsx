@@ -23,7 +23,7 @@ function PlanPreview({ preview, onLoad, onCancel, onExport }: {
   }, [preview]);
   return <section className="preview-plan" ref={panel} tabIndex={-1} aria-label="Plan preview">
     <div>
-      <span className="micro">{source === "file" ? "Imported file" : "Saved copy"} · {plan.sample ? "Sample history" : "This browser"}</span>
+      <span className="micro">{source === "file" ? "Imported file" : "Saved copy"} · This browser</span>
       <strong className="plan-title">{plan.name}</strong>
       <small>{count(plan)} · {planTotal(plan)} SUI total</small>
     </div>

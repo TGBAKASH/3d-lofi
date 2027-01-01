@@ -18,7 +18,7 @@ import { WindowChart, localTime, sui, timeLabel, verdict } from "./WindowChart";
 import { reviewSelected, usePlan, useProjection, useActivityAhead } from "./lib/rehearsal";
 import { ActivityBreakdown } from "./components/ActivityBreakdown";
 import { openDistrict, useCitadel, type AgentId, type WorldMode } from "./lib/store";
-import { ALTERNATE_RECIPIENT, sampleAddress } from "./lib/addresses";
+import { sampleAddress } from "./lib/addresses";
 
 function Requests({ frame }: { frame?: ProjectionFrame }) {
   const { requests, selected, select, add, remove, move, previous, undo, dismissUndo } = usePlan();
@@ -82,14 +82,24 @@ function Requests({ frame }: { frame?: ProjectionFrame }) {
 
 function Forecast({ projection }: { projection: ReturnType<typeof useProjection> }) {
   const { plan, frame, row, error, index, now, offset, pinned } = projection;
-  const { selected, sample, jumpTo, select, staged, setStaged } = usePlan();
-  if (!plan || !frame || !row) return <section className="forecast-error" role="alert" tabIndex={-1}>
-    <CircleAlert size={25}/>
-    <h3>{index === undefined ? "Check your history" : `Check request ${index + 1}`}</h3>
-    <p>{error}</p>
-    {index !== undefined && index !== selected &&
-      <button className="btn" onClick={() => select(index)}>Edit request {index + 1}</button>}
-  </section>;
+  const { requests, selected, jumpTo, select, staged, setStaged } = usePlan();
+  const activeDraft = requests[selected];
+  if (!plan || !frame || !row) {
+    if (activeDraft && (!activeDraft.amount.trim() || !activeDraft.recipient.trim())) {
+      return <section className="forecast-view" aria-label="Spending forecast" tabIndex={-1}>
+        <div className="micro"><Clock3 size={15}/> Rolling 24 hours</div>
+        <h3>Enter a transfer to forecast</h3>
+        <p>Add a SUI amount and recipient address to check your 24-hour policy allowance and approval threshold.</p>
+      </section>;
+    }
+    return <section className="forecast-error" role="alert" tabIndex={-1}>
+      <CircleAlert size={25}/>
+      <h3>{index === undefined ? "Check your history" : `Check request ${index + 1}`}</h3>
+      <p>{error}</p>
+      {index !== undefined && index !== selected &&
+        <button className="btn" onClick={() => select(index)}>Edit request {index + 1}</button>}
+    </section>;
+  }
   const { firstFit, current, frames, ceiling } = plan;
   const multiple = frame.rows.length > 1;
   const modes = multiple && <div className="switches forecast-modes" role="group" aria-label="Forecast method">
@@ -102,7 +112,7 @@ function Forecast({ projection }: { projection: ReturnType<typeof useProjection>
   </section>;
   const selectedFit = frames.find(f => f.rows[selected]!.counted);
   const first = multiple ? firstFit : selectedFit;
-  const moment = (at:number) => at === now ? "Now" : sample ? timeLabel(at-now) : localTime(at,true);
+  const moment = (at:number) => at === now ? "Now" : localTime(at,true);
   const opening = first ? first.at === now ? multiple ? "All requests fit now" : verdict(first.rows[selected]!.decision.decision)
     : `${multiple ? "All requests fit at " : "First opening "}${moment(first.at)}`
     : multiple ? "No shared opening in 24h" : "Blocked throughout the next 24h";
@@ -115,7 +125,7 @@ function Forecast({ projection }: { projection: ReturnType<typeof useProjection>
     <header>
       <div className="micro"><Clock3 size={15}/> Rolling 24 hours</div>
       <h3 aria-live="polite">{opening}</h3>
-      <p>{sui(current.spent)} of {sui(ceiling)} SUI spent in {sample ? "the example" : "this browser"} over the last 24 hours.</p>
+      <p>{sui(current.spent)} of {sui(ceiling)} SUI spent in this browser over the last 24 hours.</p>
       {first && first.at > now && <button className="text-action" onClick={() => jumpTo(first.at, now)}>
         Jump to opening <ArrowRight size={15}/>
       </button>}
@@ -151,7 +161,7 @@ function Forecast({ projection }: { projection: ReturnType<typeof useProjection>
 }
 
 export function PlanWorkspace({ mode, close }: { mode: WorldMode; close?: () => void }) {
-  const { requests, selected, edit, sample, setSample, reset, modified, load, select, staged } = usePlan();
+  const { requests, selected, edit, reset, staged } = usePlan();
   const policy = useCitadel(s => s.policy);
   const storageError = useCitadel(s => s.storageError);
   const projection = useProjection();
@@ -194,24 +204,15 @@ export function PlanWorkspace({ mode, close }: { mode: WorldMode; close?: () => 
         <Title>Transfer lab</Title>
       </div>
       <div className="lab-heading-actions">
-        <button className="text-action" onClick={reset}><RotateCcw size={14}/> Reset example</button>
+        <button className="text-action" onClick={reset}><RotateCcw size={14}/> Clear draft</button>
         <button className="text-action compact-jump" onClick={() => goTo("forecast")}><ArrowDown size={14}/> Forecast</button>
       </div>
     </header>
     <div className="lab-grid" ref={grid}>
       <div className="lab-inputs" role="region" aria-label="Edit requests" tabIndex={-1}>
-        <div className="switches" role="group" aria-label="History source">
-          <button aria-pressed={sample} onClick={() => setSample(true)}>Sample history</button>
-          <button aria-pressed={!sample} onClick={() => setSample(false)} disabled={!!storageError}>This browser</button>
-        </div>
-        <p className="fine-print">{sample ? "Two example payments, 22 and 16 hours ago. Your local rules still apply."
-          : "Only transfers recorded by Citadel in this browser. Other wallet activity is excluded."}</p>
-        {!sample && <ActivityBreakdown close={close}/>}
+        <p className="fine-print">Only transfers recorded by Citadel in this browser. Other wallet activity is excluded.</p>
+        <ActivityBreakdown close={close}/>
         <Requests frame={staged ? undefined : projection.frame}/>
-        {sample && !modified && demo && <button className="text-action example-pair" onClick={() => {
-          load({ sample: true, requests: [{...draft, amount: "0.95"}, {...draft, amount: "0.5"}] });
-          select(1);
-        }}>Try a priority conflict <ArrowRight size={14}/></button>}
         <div className="draft-fields">
           <div className="field"><label htmlFor="lab-amount">Amount in SUI</label>
             <input id="lab-amount" inputMode="decimal" aria-invalid={invalid === "amount"} autoComplete="off"
@@ -233,9 +234,8 @@ export function PlanWorkspace({ mode, close }: { mode: WorldMode; close?: () => 
         {invalid && <small id="draft-input-error" className="draft-input-error">{projection.error}</small>}
         <div className="shortcuts">
           <button className="text-action" disabled={!primary} onClick={() => primary && edit({ recipient: primary })}>Treasury</button>
-          <button className="text-action" onClick={() => edit({ recipient: ALTERNATE_RECIPIENT })}>Test another address</button>
         </div>
-        {demo && <p className="fine-print">Sample address · Rehearsal and simulation only. Use your own approved recipient for wallet review.</p>}
+        {demo && <p className="fine-print">Reserved test address. Wallet signing is disabled for this recipient.</p>}
         <div className="limit-strip">Per request {sui(policy.maxPerTx.SUI ?? "0")} · 24h {sui(policy.dailyMax.SUI ?? "0")} · Approval from {sui(policy.humanApprovalAbove.SUI ?? "0")} SUI</div>
         <PlanLibrary valid={!!projection.plan}/>
       </div>

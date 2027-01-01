@@ -29,7 +29,7 @@ export function apiStatus(h: unknown): ApiStatus {
     ok?: unknown; service?: unknown; network?: unknown;
     ai?: Record<string, unknown>; walrus?: Record<string, unknown>;
   };
-  if (ok !== true || service !== "lofi-citadel-api" || network !== "testnet" ||
+  if (ok !== true || service !== "lofi-citadel-api" || (network !== "mainnet" && network !== "testnet") ||
       (ai?.mode !== "deterministic-local" && ai?.mode !== "external-openai-compatible") ||
       walrus?.receiptSchema !== RECEIPT_SCHEMA || walrus.requiresConfirmation !== true) return offline;
   return {

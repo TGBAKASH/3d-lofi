@@ -7,7 +7,7 @@ import { finishArchitecture } from "./alpineMaterials";
 import { avenues, sites } from "./courtyardLayout";
 import { DistrictHall, OuterCourt } from "./Atelier";
 import { DistrictFocus, useDistrictFocus, type Focus } from "./DistrictFocus";
-import { FurnaceSparks, GateBanners } from "./Weather";
+import { GateBanners } from "./Weather";
 import { guardianDisplay } from "./distantGuardian";
 import { signalColor, type Signal, type Signals } from "./reviewSignals";
 import { ShieldDome, type ShieldMode } from "./ShieldShader";
@@ -17,7 +17,6 @@ import { GateDial } from "./GateDial";
 import { ArchiveBook } from "./ArchiveBook";
 import { WorldLabels } from "./WorldLabels";
 import { TreasuryGauge } from "./TreasuryGauge";
-import { ExampleRack } from "./ExampleRack";
 import { CouncilDesk } from "./CouncilDesk";
 import { ExecutionInstrument } from "./ExecutionInstrument";
 import type { AgentId, District, PolicyDecision } from "../lib/store";
@@ -189,7 +188,6 @@ export function CitadelScene({district, overview, onSelect, onGuardian, guardian
         <DistrictHall id={id} source={sources.citadel_atelier!}/>
       </Target>
       {id==="gate" && district===id && !overview && <GateBanners/>}
-      {id==="redteam" && district===id && !overview && <FurnaceSparks/>}
     </group>)}
     <Target choose={() => onSelect("gate")} enabled={district !== "gate" || overview} id="gate" focus={focus}>
       <Monument source={sources.citadel_gate!} position={GATE} active={district === "gate"} color={0xc5eeff}/>
@@ -208,7 +206,6 @@ export function CitadelScene({district, overview, onSelect, onGuardian, guardian
           active={s.id===district} color={s.color}/>
       </Target>}
       {!overview && district===s.id && s.id==="treasury" && <TreasuryGauge/>}
-      {!overview && district===s.id && s.id==="redteam" && <ExampleRack/>}
     </group>)}
     {avenues.map(p => <EnergyConduit key={p.id} from={p.start} to={p.end} color={p.color}
       active={overview || district===p.id} flow={signals.paths[p.id]}/>)}

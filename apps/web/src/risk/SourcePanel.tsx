@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, FileInput, FileSpreadsheet, RefreshCcw, X, ArrowUpRight } from "lucide-react";
 import { useNow } from "../lib/rehearsal";
 import {
-  analyzeCase, baseline, cash, cutLabel, exampleCase, exportCase, importCase, loadMarket, marketCase, MAX_CASE, MAX_DESK_NUMBER, BID_TEXT_LIMIT, parseBids,
+  analyzeCase, baseline, cash, cutLabel, emptyCase, exportCase, importCase, loadMarket, marketCase, MAX_CASE, MAX_DESK_NUMBER, BID_TEXT_LIMIT, parseBids,
   px, readSnapshot, recent, signedCash, sizeLabel, snapshotFresh, withoutBids, type DeskCase, type Snapshot, type Ticket,
 } from "./case";
 import { reviewStudy } from "./study";
@@ -150,9 +150,7 @@ export function SourcePanel({data,change,route,pinCurrent}:SourceProps) {
   }
   function edit() {
     setNoBook(false);setNewReference("");
-    setKeepBuyer(data.source.kind!=="example" || data.allocation!=="0" ||
-      data.ticket.outsidePrice!==exampleCase().ticket.outsidePrice ||
-      data.ticket.outsideCapacity!==exampleCase().ticket.outsideCapacity);
+    setKeepBuyer(data.allocation!=="0" || data.ticket.outsideCapacity!=="0");
     setManual(data.source.bids.map(b=>b.price+", "+b.size).join("\n"));setMark(data.ticket.referencePrice);
     setManualOpen(true);setManualIssue("");setIssue("");preview.current!.showModal();
   }
@@ -164,7 +162,6 @@ export function SourcePanel({data,change,route,pinCurrent}:SourceProps) {
       </button>
       {pending&&<button onClick={cancel}>Cancel</button>}
       <button disabled={pending} onClick={edit}><FileSpreadsheet size={15}/>Edit bids</button>
-      <button disabled={pending} onClick={()=>prepare(exampleCase(),"reset")}>Reset example</button>
       <button disabled={pending} onClick={()=>file.current?.click()}><FileInput size={15}/>Open case</button>
       <input hidden type="file" accept=".json,application/json" ref={file}
         onChange={e=>{void read(e.target.files?.[0]);e.currentTarget.value="";}}/>
@@ -177,7 +174,7 @@ export function SourcePanel({data,change,route,pinCurrent}:SourceProps) {
     <dialog ref={preview} className="desk-dialog" aria-labelledby="source-heading" onCancel={dismiss}>
       <div className="stack">
         <div className="desk-section-title">
-          <h2 id="source-heading">{manualOpen?"Edit the order book":draft?.type==="book"?"Review market snapshot":draft?.type==="reset"?"Restore the worked example?":"Review incoming case"}</h2>
+          <h2 id="source-heading">{manualOpen?"Edit the order book":draft?.type==="book"?"Review market snapshot":"Review incoming case"}</h2>
           <button className="icon-button" aria-label="Close preview" onClick={dismiss}><X/></button>
         </div>
         {manualOpen?<form className="stack" onSubmit={e=>{
@@ -209,8 +206,8 @@ export function SourcePanel({data,change,route,pinCurrent}:SourceProps) {
           <SourcePreview candidate={draft.value}/>
           {book?.kind==="snapshot"&&<p>As of {iso(book.snapshot.observedAt)}. Bid {book.bids[0]!.price} · ask {book.snapshot.bestAsk} · midpoint {px(saleDecimal(book.snapshot.referencePrice,12,"Price"))}.</p>}
           {draft.type==="book"&&<p>{data.source.kind==="snapshot"&&!data.imported?
-            "Refresh updates the book and midpoint. The negotiated price and size, cost assumptions, shocks and selected allocation stay unchanged.":
-            "Start a new market case with an illustrative 50,000 SUI ticket, 10 bp fee and no outside capacity. The midpoint is an initial assumption for negotiations."}</p>}
+            "Refresh updates the book and midpoint. Your sale size, fee assumptions, shocks and allocation stay unchanged.":
+            "Load the live DeepBook SUI/USDC book and midpoint. Enter your sale size, fee assumptions and any outside buyer details directly."}</p>}
           {draft.type==="file"&&<p>Any saved results will be ignored. This file cannot prove who supplied its data.</p>}
           {data.study && !draft.value.study && <p>The replacement resets the risk tests and clears holding, provider and pool inputs.
             {route ? pinCurrent ? " Pin the current case to keep them." : " Export the current case first to keep them." :

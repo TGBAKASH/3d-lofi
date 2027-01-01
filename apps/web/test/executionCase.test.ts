@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { exampleCase } from "./deskFixture.ts";
 import {
-  analyzeCase, asText, calculateCase, cash, cutLabel, editCut, exampleCase, exportCase, importCase,
+  analyzeCase, asText, calculateCase, cash, cutLabel, editCut, exportCase, importCase,
   marketCase, MAX_CASE, noShock, parseBids, POOL_ID, quoteRequirement, readSnapshot, recent, TRADE_SOURCE,
   type DeskCase, type Snapshot,
 } from "../src/risk/case.ts";
@@ -63,7 +64,9 @@ test("case export reconciles the first passing size in exact units", () => {
 });
 
 test("exported data is replayed as inputs only, with no authority or source credentials", () => {
-  for(const d of [exampleCase(),marketCase(book()),{...exampleCase(),source:{kind:"manual" as const,bids:parseBids("2,30\n1.1,400")}}]){
+  const snap = marketCase(book());
+  snap.ticket.quantity = "50000";
+  for(const d of [exampleCase(),snap,{...exampleCase(),source:{kind:"manual" as const,bids:parseBids("2,30\n1.1,400")}}]){
     const f = file(d);
     f.inputs.ticket.approved = true;
     f.inputs.source.url = "https://example.invalid/";
@@ -121,7 +124,7 @@ test("changing from example or replay starts a new market case but refresh prese
   const first=marketCase(book(),exampleCase());
   assert.equal(first.allocation,"0");assert.equal(first.ticket.outsideCapacity,"0");
   assert.equal(first.ticket.outsidePrice,"1.010005"); assert.deepEqual(first.shock,noShock);
-  const modified={...first,allocation:"500",ticket:{...first.ticket,referencePrice:"1.002",outsideCapacity:"800",outsidePrice:"1.008"},
+  const modified={...first,allocation:"500",ticket:{...first.ticket,quantity:"50000",referencePrice:"1.002",outsideCapacity:"800",outsidePrice:"1.008"},
     shock:{...noShock,depthHaircutBps:123}};
   const next=marketCase(book(T+6000),modified);
   assert.deepEqual(next.ticket,{...modified.ticket,referencePrice:"1.010005"});

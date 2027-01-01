@@ -133,9 +133,7 @@ test("team sign-in reveals no ledger, practice identity or roster and each opera
   const request = await f.start();
   const gate = { mode: "team", signInRequired: true, authorizesExecution: false };
   assert.deepEqual(await request(), gate);
-  await request(undefined, undefined, 401, { practice: "maker" });
   await request(undefined, submit(mandate.version), 401);
-  await request(maker, undefined, 401, { practice: "maker" });
   assert.equal(existsSync(f.controlFile), false);
   for (const actor of actors) {
     const view = await request(actor);
@@ -197,36 +195,25 @@ test("ordered approval, durable retry across separate processes, and withdrawal 
   assert.equal(released.events[0]!.seq, 4);
 });
 
-test("practice stays in memory even with the same configured file as an existing team", async t => {
+test("unconfigured deployment stays clean with zero fictional actors or payments", async t => {
   const f = fixture(t);
-  const practice = await f.start(null);
-  const demo = await practice();
-  assert.equal(demo.actor.role, "risk");
-  assert.deepEqual(demo.actors?.map(a => a.role), ["maker", "risk", "treasury", "auditor"]);
-  assert.ok(demo.payments.length > 0);
-  const c = { ...submit(demo.mandate.version, "PRACTICE-ONLY"), recipient: demo.mandate.recipients[0]!.address };
-  await practice(undefined, c, 403);
-  await practice(maker, c, 403);
-  const exercise = await practice(undefined, c, 200, { practice: "maker" });
-  assert.equal(exercise.payments[0]!.reference, c.reference);
-  assert.equal(exercise.payments[0]!.maker.id, "maker");
+  const unconfigured = await f.start(null);
+  const status = await fetch(unconfigured.url);
+  assert.equal(status.status, 200);
+  const body = await status.json();
+  assert.deepEqual(body, { mode: "unconfigured", configured: false, authorizesExecution: false });
   assert.equal(existsSync(f.controlFile), false);
+  const denied = await fetch(unconfigured.url, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify(submit("RESERVE-01", "UNCONFIGURED-01")),
+  });
+  assert.equal(denied.status, 503);
   const live = await f.start();
   const clean = await live(maker);
   assert.deepEqual(clean.payments, []);
   assert.deepEqual(clean.events, []);
   const team = await live(maker, submit(clean.mandate.version, "TEAM-ONLY"));
-  const practiceAgain = await f.start(null);
-  const reset = await practiceAgain(undefined, undefined, 200, { practice: "auditor" });
-  assert.deepEqual(reset.payments.map(p => p.reference), demo.payments.map(p => p.reference));
-  assert.equal(reset.held, demo.held);
-  const rebound=await new Promise<number>((resolve,reject)=>{
-    const req=httpRequest(new URL(practiceAgain.url),{headers:{host:"external.invalid:8788"}},res=>{
-      res.resume();resolve(res.statusCode??0);
-    });
-    req.on("error",reject);req.end();
-  });
-  assert.equal(rebound,403);
+  assert.equal(team.payments[0]!.reference, "TEAM-ONLY");
   const teamAgain = await f.start();
   const restored = await teamAgain(auditor);
   assert.deepEqual(restored.payments, team.payments);

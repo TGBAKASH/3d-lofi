@@ -96,7 +96,7 @@ function EditDialog({ review, original, changed, close }: {
           aria-invalid={!preview.recipient} aria-describedby="edit-address-help" onChange={e => setRecipient(e.target.value)}/>
         <small id="edit-address-help" role={!preview.recipient ? "alert" : undefined}>
           {!preview.recipient ? "Use one 0x address with 1 to 64 hexadecimal digits." :
-            sampleAddress(preview.recipient) ? "Sample address. Wallet signing is disabled for this recipient." :
+            sampleAddress(preview.recipient) ? "Reserved test address. Wallet signing is disabled for this recipient." :
             "The address stays fixed if your treasury list changes."}
         </small>
       </div>

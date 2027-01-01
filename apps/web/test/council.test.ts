@@ -5,7 +5,8 @@ import {
   AGENT_IDS, createDefaultPolicy, createSuiProposal, parseInstruction, type AgentId, type PolicyDecision,
 } from "../../../packages/policy/src/index.ts";
 import { currentReview, localReview, reviewContextKey } from "../src/lib/review.ts";
-import { ALTERNATE_RECIPIENT, SAMPLE_RECIPIENT } from "../src/lib/addresses.ts";
+const SAMPLE_RECIPIENT = "0x" + "ab".repeat(32);
+const ALTERNATE_RECIPIENT = "0x" + "de".repeat(32);
 import { councilChecks, sealMarks, seats, stepSeat } from "../src/world/council.ts";
 import { framing, sealSeat, slots } from "../src/world/layout.ts";
 import { buildCouncilDesk, FACE_RADIUS } from "../src/world/sealGeometry.ts";

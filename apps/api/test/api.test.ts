@@ -85,7 +85,7 @@ test("health identifies Citadel, redacts private provider details and never writ
   const api = await start(t, undefined, { ...mockAiEnv, WALRUS_PUBLISHER_URL: "https://test.example/private-path" });
   const health = await api.ask("health", 200);
   assert.equal(health.service, "lofi-citadel-api");
-  assert.equal(health.network, "testnet");
+  assert.equal(health.network, "mainnet");
   assert.equal(health.ai.configured, true);
   assert.equal(health.ai.origin, "https://advisory.example");
   assert(!JSON.stringify(health.ai).includes("/v1"));
@@ -160,7 +160,8 @@ test("an explicitly empty allowlist never falls back to a sample address or pack
     assert.deepEqual(parsed.proposal.intent.commands, []);
   }
   const { parsed } = await post("propose", { instruction: "Send 0.25 SUI to treasury" });
-  assert.equal(parsed.proposal.declared.recipient, recipient);
+  assert.equal(parsed.kind, "ambiguous");
+  assert.deepEqual(parsed.proposal.intent.commands, []);
 });
 
 test("reject malformed policies, history, proposal commands and simulation values", async (t) => {

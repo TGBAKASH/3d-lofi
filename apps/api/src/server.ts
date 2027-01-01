@@ -2,8 +2,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import {
-  advisoryPreview, ATTACK_SCENARIOS, createDefaultPolicy, evaluatePolicy, isValidSuiAddress, normalizeSuiAddress,
-  parseInstruction, scenarioContext, VERIFIED_TESTNET_DEEPBOOK,
+  advisoryPreview, createDefaultPolicy, evaluatePolicy, isValidSuiAddress, normalizeSuiAddress,
+  parseInstruction, VERIFIED_TESTNET_DEEPBOOK,
 } from "../../../packages/policy/src/index.ts";
 import { getAiStatus, requestAdvisory } from "./aiProvider.ts";
 import { createArchive, evidence, evidenceId } from "./archiveStore.ts";
@@ -13,19 +13,17 @@ import { createMarketReader } from "./market.ts";
 import { createLiquidity } from "./liquidity/service.ts";
 import { createControls } from "./control.ts";
 import { localOperator, openVerification, readCommand } from "./verification.ts";
-import { createNetwork, testnetClient, type Network } from "./testnet.ts";
+import { createNetwork, suiClient, type Network, type SuiNetwork } from "./testnet.ts";
 import type { ProviderOptions } from "./providers.ts";
 import { publish, receipt, RECEIPT_SCHEMA, walrusConfig } from "./walrus.ts";
 
-const PACKAGE_ID = "0x4503bcd5aefc74f2d0376813407dda816395231804303286c967cb1f79642afd";
-const VAULT_ID = "0xaad183c99e4e10d13b18255e9cde83d00e6c287ad6360bbfce4dec44b2d6be2d";
-const SAFE_RECIPIENT = normalizeSuiAddress("0x" + "ab".repeat(32));
-const SAFE_PACKAGE = normalizeSuiAddress("0x" + "11".repeat(32));
+const DEFAULT_PACKAGE_ID = "0x578f539a59cfcf2ff42a79cefcaa81b7440b1ac8f69963a504852b0aa0d92309";
+const DEFAULT_VAULT_ID = "0xf768556134176fc42e00d0c81b370871e82a4f173d91615095cc75115d502d39";
 
-function readPolicy(value: unknown) {
+function readPolicy(value: unknown, vaultId: string, packageId: string) {
   return input.optional(value, input.policy) ?? createDefaultPolicy({
-    vaultId: "vault-demo", owner: normalizeSuiAddress("0x0"),
-    allowedRecipients: [SAFE_RECIPIENT], allowedPackages: [SAFE_PACKAGE],
+    vaultId, owner: normalizeSuiAddress("0x0"),
+    allowedRecipients: [], allowedPackages: [normalizeSuiAddress(packageId)],
   });
 }
 
@@ -37,13 +35,14 @@ const routes = new Map([
   ["/api/market/sui-usdc", ["GET"]],
   ["/api/health", ["GET"]], ["/api/evidence", ["GET", "POST"]],
   ["/api/propose", ["POST"]], ["/api/evaluate", ["POST"]], ["/api/tribunal", ["POST"]],
-  ["/api/redteam/scenarios", ["GET"]], ["/api/redteam/run", ["POST"]], ["/api/archive/walrus", ["POST"]],
+  ["/api/archive/walrus", ["POST"]],
 ]);
 
 export function createCitadelServer(options: Partial<ProviderOptions> & {
   archiveFile?: string; controlFile?: string; reviewFile?: string; liquidityFile?: string; network?: Network; clock?:()=>number;
 } = {}) {
   const env = options.env ?? process.env;
+  const activeNetwork: SuiNetwork = env.CITADEL_NETWORK === "testnet" ? "testnet" : "mainnet";
   const providers = { env, fetcher: options.fetcher ?? fetch, timeoutMs: options.timeoutMs };
   const readMarket = createMarketReader(providers);
   const liquidity = createLiquidity(providers, options.liquidityFile, options.clock);
@@ -54,15 +53,15 @@ export function createCitadelServer(options: Partial<ProviderOptions> & {
     const team=controls.teamMandate;
     const path=team ? options.controlFile ?? fileURLToPath(new URL("../data/control.sqlite",import.meta.url)) :
       options.reviewFile ?? fileURLToPath(new URL("../data/reviews.sqlite",import.meta.url));
-    return verification ??= openVerification({path,team,clock:options.clock,providers,
-      network:options.network ?? createNetwork(testnetClient(providers.fetcher),options.clock)});
+    return verification ??= openVerification({path,team,chain:activeNetwork,clock:options.clock,providers,
+      network:options.network ?? createNetwork(suiClient(activeNetwork,providers.fetcher),options.clock,activeNetwork)});
   }
   const archive = createArchive(options.archiveFile);
   const pending = new Set<string>();
   const { publisher, aggregator } = walrusConfig(env);
-  const packageId = env.CITADEL_PACKAGE_ID ?? PACKAGE_ID;
-  const vaultId = env.CITADEL_VAULT_ID ?? VAULT_ID;
-  if (!isValidSuiAddress(packageId) || !isValidSuiAddress(vaultId)) throw new Error("Invalid Citadel Testnet identifiers.");
+  const packageId = env.CITADEL_PACKAGE_ID ?? DEFAULT_PACKAGE_ID;
+  const vaultId = env.CITADEL_VAULT_ID ?? DEFAULT_VAULT_ID;
+  if (!isValidSuiAddress(packageId) || !isValidSuiAddress(vaultId)) throw new Error("Invalid Citadel network identifiers.");
 
   async function publishReceipt(body: Record<string, unknown>) {
     if (body.confirmPublish !== true) throw new ApiError(403, "Explicit confirmation is required to publish a public receipt.");
@@ -121,7 +120,7 @@ export function createCitadelServer(options: Partial<ProviderOptions> & {
     }
     if (path.startsWith("/api/liquidity/")) return sendJson(res,200,await liquidity.handle(req,url));
     if (path === "/api/verify") {
-      if (url.search || req.headers["x-citadel-practice"]) throw new ApiError(400,"Use a review without query parameters or practice identities.");
+      if (url.search) throw new ApiError(400,"Use a review without query parameters.");
       if (controls.teamMandate && req.method==="GET" && !req.headers.authorization) {
         return sendJson(res,200,{mode:"team",signInRequired:true,authorizesExecution:false});
       }
@@ -146,7 +145,7 @@ export function createCitadelServer(options: Partial<ProviderOptions> & {
     }
     if (path === "/api/health") {
       return sendJson(res, 200, {
-        ok: true, service: "lofi-citadel-api", network: "testnet", packageId, vaultId,
+        ok: true, service: "lofi-citadel-api", network: activeNetwork, packageId, vaultId,
         ai: getAiStatus(env), deepbook: VERIFIED_TESTNET_DEEPBOOK,
         walrus: {
           publisher: publisher ? new URL(publisher).origin : "",
@@ -171,9 +170,6 @@ export function createCitadelServer(options: Partial<ProviderOptions> & {
       if (q.length > 256) throw new ApiError(400, "Search query is too long.");
       return sendJson(res, 200, { records: archive.list(q, url.searchParams.get("kind") ?? undefined) });
     }
-    if (path === "/api/redteam/scenarios") {
-      return sendJson(res, 200, { scenarios: ATTACK_SCENARIOS.map(({ build: _build, ...rest }) => rest) });
-    }
 
     const body = await readBody(req);
     if (path === "/api/evidence") {
@@ -181,7 +177,7 @@ export function createCitadelServer(options: Partial<ProviderOptions> & {
       return sendJson(res, created ? 201 : 200, { record });
     }
     if (path === "/api/propose") {
-      const policy = readPolicy(body.policy);
+      const policy = readPolicy(body.policy, vaultId, packageId);
       const parsed = parseInstruction(input.text(body.instruction, "instruction", 2048), {
         vaultId: policy.vaultId,
         safeRecipient: policy.allowedRecipients[0] ?? "",
@@ -194,7 +190,7 @@ export function createCitadelServer(options: Partial<ProviderOptions> & {
     if (path === "/api/evaluate") {
       const decision = evaluatePolicy({
         proposal: input.proposal(body.proposal),
-        policy: readPolicy(body.policy),
+        policy: readPolicy(body.policy, vaultId, packageId),
         spendHistory: body.spendHistory === undefined ? [] : input.array(body.spendHistory, input.spend, 2000),
         replayLog: body.replayLog === undefined ? [] : input.array(body.replayLog, input.replay, 2000),
         now: Date.now(),
@@ -211,20 +207,6 @@ export function createCitadelServer(options: Partial<ProviderOptions> & {
       }
       const advisory = await requestAdvisory(providers, body.externalAdvisory === true, proposal, decision);
       return sendJson(res, 200, advisory);
-    }
-    if (path === "/api/redteam/run") {
-      const scenarioId = input.text(body.scenarioId, "scenario id");
-      const policy = readPolicy(body.policy);
-      const scenario = ATTACK_SCENARIOS.find((s) => s.id === scenarioId);
-      if (!scenario) throw new ApiError(404, "Scenario not found.");
-      const ctx = scenarioContext(policy);
-      const built = scenario.build(ctx);
-      const decision = evaluatePolicy({
-        proposal: built.proposal, policy, spendHistory: built.spendHistory ?? [],
-        replayLog: built.replayLog ?? [], now: ctx.now,
-      });
-      const detected = decision.decision === "BLOCKED" && decision.failedRuleIds.some((id) => id === scenario.expectedRule);
-      return sendJson(res, 200, { scenarioId, name: scenario.name, detected, decision, proposal: built.proposal });
     }
     if (path === "/api/archive/walrus") return sendJson(res, 200, await publishReceipt(body));
     throw new ApiError(404, "Not found.");
@@ -251,5 +233,5 @@ if (import.meta.main) {
       : "[citadel-api] Unable to start the local API. Check its host and port settings.");
     process.exitCode = 1;
   });
-  server.listen(port, host, () => console.log("[citadel-api] Listening on port " + port + " for Sui Testnet reviews."));
+  server.listen(port, host, () => console.log("[citadel-api] Listening on port " + port + " (" + (process.env.CITADEL_NETWORK ?? "mainnet") + ")."));
 }

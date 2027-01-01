@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { archiveCommand, ledgerPosition, searchRecords, type PageTurn, type RecordFilter } from "./archiveView";
 import { useCitadel } from "./store";
-import { policyExamples } from "./examples";
 import { useReviewStale } from "./rehearsal";
+import { NETWORK_LABEL } from "./sui";
 import type { StepIndex, TransferReading } from "../world/transferPath";
 
 /** Do not leave reassuring marks on the map if the saved ledger has gone
@@ -20,7 +20,7 @@ export const vaultSections = [
   { id:"local-limits", label:"Local SUI limits", short:"Limits" },
   { id:"local-recipients", label:"Approved recipients", short:"Recipients" },
   { id:"local-guardians", label:"Guardian permissions", short:"Guardians" },
-  { id:"testnet-vault", label:"Testnet vault", short:"Testnet" },
+  { id:"testnet-vault", label:"On-chain vault", short:NETWORK_LABEL.replace("Sui ", "") },
 ] as const;
 
 /** View-only scene state, deliberately separate from a wallet review.
@@ -82,14 +82,6 @@ export function showTransferStep(index: StepIndex, focus = false) {
   if (district !== "execution" || !stage || stage.id !== ((mode==="citadel"?worldReview?.id:undefined) ?? review?.evidenceId ?? null)) return;
   if (stage.selected !== index) useStation.setState({stage:{...stage, selected:index}});
   if (focus) focusSection("transfer-step-"+index,"center");
-}
-
-export function showExample(index: number) {
-  const {selectExample, selectedExample} = useCitadel.getState();
-  const previous = policyExamples.findIndex(ex => ex.scenario.id === selectedExample);
-  const example = policyExamples[index];
-  selectExample(example?.scenario.id ?? null);
-  focusSection(example ? "example-heading" : "policy-example-"+Math.max(0, previous),"nearest");
 }
 
 export function useArchiveResults() {

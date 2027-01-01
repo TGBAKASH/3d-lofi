@@ -7,7 +7,7 @@ import type { TestContext } from "node:test";
 import { createPtbFixture, type PtbFixtureOptions } from "../../../tools/ptb-fixture.mjs";
 import type { CaseCommand, ReviewCase } from "../../../packages/policy/src/lifecycle.ts";
 import type { Actor, Mandate } from "../../../packages/policy/src/mandate.ts";
-import { TESTNET_GENESIS, type Rulebook } from "../../../packages/policy/src/rulebook.ts";
+import { LAB_ADDRESSES, TESTNET_GENESIS, type Rulebook } from "../../../packages/policy/src/rulebook.ts";
 import { createNetwork, type Network } from "../src/testnet.ts";
 import { localOperator, openVerification } from "../src/verification.ts";
 
@@ -56,7 +56,7 @@ export async function fixture(t:TestContext,opts:{file?:boolean;policy?:Partial<
     deliver:async()=>{stat.attempts++;throw new Error("Delivery unavailable in tests");},
   };
   const actor=opts.team?maker:localOperator;
-  const service=openVerification({path,network,clock,team:opts.team});
+  const service=openVerification({path,network,chain:"testnet",clock,team:opts.team});
   opened.push(service);
   function another(){
     assert.notEqual(path,":memory:");
@@ -67,7 +67,10 @@ export async function fixture(t:TestContext,opts:{file?:boolean;policy?:Partial<
   const initial=await send();
   let policy=initial.policy;
   if(!opts.team){
-    const next={...policy,version:2,recipients:[...policy.recipients,{name:"Alice",address:payee,from:now,until:policy.expiresAt}],...opts.policy};
+    const next={...policy,version:2,networks:["testnet"],recipients:[
+      {name:"Bob",address:LAB_ADDRESSES[0]!,from:now,until:policy.expiresAt},
+      {name:"Alice",address:payee,from:now,until:policy.expiresAt},
+    ],...opts.policy};
     policy=(await send({action:"rules",policy:next,version:1})).policy;
   }
   const row=async(cmd:CaseCommand)=>(await send(cmd)).selected!;

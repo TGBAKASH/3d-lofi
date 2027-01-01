@@ -171,7 +171,7 @@ function ReviewTransfer({ review }: { review: Review }) {
         </div>
         <div><span className="micro">To</span><Address address={leg.to} full/></div>
       </div>
-      {demo && <p className="notice">Sample recipient · Rehearsal and simulation only. Wallet signing is disabled for this address.</p>}
+      {demo && <p className="notice">Reserved test address. Wallet signing is disabled for this recipient.</p>}
       {walletPending ?
         <p className="notice" id="execution-status" role="status" tabIndex={-1}>Waiting for your wallet. Check the transfer and fees there before you decide.</p> :
         stale ? <div className="notice" role="status">

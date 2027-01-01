@@ -26,7 +26,10 @@ export type Payment = {
   required: Role[]; approvals: Actor[];
 };
 export type ControlSnapshot = {
-  mode: "practice" | "team"; actor: Actor; actors?: Actor[]; mandate: Mandate;
+  mode: "team"; actor: Actor; mandate: Mandate;
   now: number; held: string; payments: Payment[]; events: ControlEvent[];
   authorizesExecution: false;
+};
+export type ControlUnconfigured = {
+  mode: "unconfigured"; configured: false; authorizesExecution: false;
 };

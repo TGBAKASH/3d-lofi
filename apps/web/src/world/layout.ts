@@ -16,7 +16,6 @@ export type Station = {
 
 export const stations: Station[] = [
   { id: "treasury", position: [-25, 0, 8], rotationY: Math.PI * .28, color: 0x8fd0f0 },
-  { id: "redteam", position: [25, 0, 8], rotationY: -Math.PI * .25, color: 0xfa6a64 },
   { id: "archive", position: [-18, 0, 29], rotationY: Math.PI * .18, color: 0xffb454 },
   { id: "execution", position: [18, 0, 29], rotationY: -Math.PI * .18, color: 0x43e0cf },
 ];
@@ -25,7 +24,6 @@ export const beacons: Record<District, Point> = {
   gate: [0, 15, 44],
   tribunal: [0, 12.6, -6],
   treasury: [-25, 7.4, 8],
-  redteam: [25, 6.6, 8],
   archive: [-18, 8.65, 29],
   execution: [18, 6.21, 29],
 };
@@ -58,7 +56,6 @@ const viewpoints: Record<District | "overview", Shot> = {
   gate:      { pos: [5.4, 11.6, 86], look: [0, 7.65, 45] },
   tribunal:  { pos: [0, 18, 26], look: [0, .25, -6] },
   treasury:  { pos: [-13.8, 8.1, 17.26], look: [-25, 3.28, 8] },
-  redteam:   { pos: [11, 10.5, 21], look: [25, 3, 8] },
   archive:   { pos: [-7.5, 9.2, 15.875], look: [-15.3, 3.25, 25.625] },
   execution: { pos: [6, 10, 15], look: [18, 2.55, 29] },
   overview:  { pos: [0, 89, 71], look: [0, 1, 17] },

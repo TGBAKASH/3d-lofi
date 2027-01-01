@@ -4,12 +4,10 @@ import type { Action, ControlCommand, ControlSnapshot } from "../../../../packag
 export type CommandDraft = Omit<Extract<ControlCommand, {action:"submit"}>, "key" | "policy"> |
   {action:Action; id:string; version:number; note:string};
 
-type Access = { practice?:string; token?:string };
-type View = { data?: ControlSnapshot; error: string; needsKey: boolean; busy: boolean; legacyApi?: boolean };
-const initial: View = { error:"", needsKey:false, busy:true };
+type Access = { token?:string };
+type View = { data?: ControlSnapshot; error: string; needsKey: boolean; unconfigured: boolean; busy: boolean; legacyApi?: boolean };
+const initial: View = { error:"", needsKey:false, unconfigured:false, busy:true };
 
-// Never persist operator tokens, put them in URLs, or forward them to a
-// redirect. Each component lifetime starts with unauthenticated discovery.
 export function useControl() {
   const [view, setView] = useState<View>(initial);
   const access = useRef<Access>({});
@@ -29,13 +27,10 @@ export function useControl() {
     try {
       const headers: Record<string,string> = {};
       if (actor.token) headers.authorization = "Bearer " + actor.token;
-      if (actor.practice) headers["x-citadel-practice"] = actor.practice;
       let body: string | undefined;
       if (cmd) {
         const terms = { ...cmd, policy:view.data!.mandate.version };
         const payload = JSON.stringify(terms);
-        // A dropped response can hide a successful commit. Sending the same
-        // action again must use the original retry key and exact version.
         if (retry.current?.payload !== payload) retry.current = { payload, key:crypto.randomUUID() };
         body = JSON.stringify({ ...terms, key:retry.current.key });
         headers["content-type"] = "application/json";
@@ -50,11 +45,18 @@ export function useControl() {
         access.current = {};
         retry.current = null;
         setView({ ...initial, busy:false, legacyApi:true,
-          error:"This API does not provide the approval queue. Start the matching Citadel API or use the isolated practice preview." });
+          error:"This API does not provide the approval queue." });
         return false;
       }
       const result = await res.json();
       if (controller.signal.aborted) return false;
+      if (result.mode === "unconfigured" && result.configured === false) {
+        access.current = {};
+        retry.current = null;
+        connected.current = false;
+        setView({ ...initial, busy:false, unconfigured:true, error:"" });
+        return false;
+      }
       if (res.status === 401 || (result.mode === "team" && result.signInRequired === true)) {
         access.current = {};
         retry.current = null;
@@ -70,24 +72,21 @@ export function useControl() {
       if (!res.ok || result.authorizesExecution !== false || !result.actor?.id ||
           !result.mandate?.version || !Number.isSafeInteger(result.now) ||
           !Array.isArray(result.payments) || !Array.isArray(result.events) ||
-          (actor.token ? result.mode !== "team" || result.actors !== undefined :
-            result.mode !== "practice" || !Array.isArray(result.actors) ||
-              (actor.practice && actor.practice !== result.actor.id))) throw new Error();
+          result.mode !== "team") throw new Error();
       const data: ControlSnapshot = result;
       const held = data.payments.reduce((sum, p) =>
         p.status === "pending" || p.status === "approved" ? sum + BigInt(p.amount) : sum, 0n);
       if (held.toString() !== data.held || held > BigInt(data.mandate.limit)) throw new Error();
-      if (data.mode === "practice") access.current = { practice:data.actor.id };
       if (cmd) retry.current = null;
       connected.current = true;
-      setView(v => ({data, error:background ? v.error : "", needsKey:false, busy:false}));
+      setView(v => ({data, error:background ? v.error : "", needsKey:false, unconfigured:false, busy:false}));
       return true;
     } catch {
       if (controller.signal.aborted) return false;
       connected.current = false;
       setView({ ...initial, busy:false, needsKey:!!actor.token,
         error:cmd ? "No confirmation received. Refresh the queue and check the payment before trying again." :
-          "Could not verify the approval queue. Check the local Citadel API and refresh." });
+          "Could not verify the approval queue. Check the Citadel API and refresh." });
       if (actor.token) access.current = {};
       return false;
     } finally {
@@ -122,9 +121,6 @@ export function useControl() {
   return {
     ...view, execute:(cmd: CommandDraft) => update(cmd),
     refresh:() => { void update(); },
-    switchActor:(id: string) => {
-      if (view.data?.mode === "practice" && view.data.actors?.some(a => a.id === id)) switchIdentity({practice:id});
-    },
     login:(token: string) => {
       if (!view.needsKey) return;
       if (!window.isSecureContext || !/^[a-f0-9]{64}$/.test(token)) {

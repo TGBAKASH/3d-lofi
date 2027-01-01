@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Crosshair, Info, Pause, Pin, PinOff, Play, Printer, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, ChevronRight, Crosshair, Info, Pause, Pin, PinOff, Play, Printer, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { saleUnits, type SaleAnalysis } from "../../../../packages/policy/src/executionCapacity.ts";
 import type { SaleScenario } from "../../../../packages/policy/src/saleRisk.ts";
 import { Brand } from "../components/Brand";
@@ -9,7 +9,7 @@ import { BidLossPanel } from "./BidLossPanel";
 import { CaseComparison } from "./CaseComparison";
 import { evaluatePin } from "./compare";
 import { CaseReport } from "./CaseReport";
-import { analyzeCase, baseline, CUT_HELP, cutLabel, editCut, exampleCase, MAX_DESK_NUMBER, noShock, sizeLabel, type DeskCase, type Ticket } from "./case";
+import { analyzeCase, baseline, CUT_HELP, cutLabel, editCut, emptyCase, loadMarket, marketCase, MAX_DESK_NUMBER, noShock, sizeLabel, type DeskCase, type Ticket } from "./case";
 import { DepthInstrument } from "./DepthInstrument";
 import { CutLimit, Decision, DepthAudit, Scenarios } from "./Results";
 import { SourcePanel, sourceTitle } from "./SourcePanel";
@@ -19,10 +19,10 @@ import "./desk.css";
 
 // The desk and the transfer workflow can be visited in either order. Only
 // retain a draft in this JS session. Never put prices or sizes in a URL.
-let session: { data: DeskCase; pinned?: DeskCase; before?: DeskCase } | undefined;
+let session: { data: DeskCase; pinned?: DeskCase } | undefined;
 export function inspectGlacierSale(data:DeskCase) {
   if(data.source.kind!=="snapshot" || !analyzeCase(data).result) throw Error("Check the current book and sale size.");
-  session = { data:structuredClone(data), pinned:session?.pinned, before:session?.data };
+  session = { data:structuredClone(data), pinned:session?.pinned };
   window.location.hash="risk";
 }
 function Input({title,unit,value,change,integer=false,children}:{
@@ -113,49 +113,39 @@ function Parameters({data,set,analysis,choose}: {
   </div>;
 }
 
-function Guide({choose,close}:{
-  choose:(d:DeskCase)=>void;close:()=>void
-}) {
-  const [step,setStep]=useState(0);
-  const chapters=[
-    ["Set a hard floor","A treasury needs at least 990,000 USDC for 500,000 SUI. Before any bids disappear the book clears that floor. The example uses a 10 bp fee and a 20 USDC cost reserve."],
-    ["Remove the best bid","The best price and its 200,000 SUI are gone. The rest of the book still fills the ticket, but the proceeds miss the treasury’s requirement."],
-    ["Try a private buyer","The buyer offers 1.982 USDC per SUI, net. Selling 31,000 SUI privately is one allocation step short. Look at the remaining gap."],
-    ["Find the first passing size","Move another 1,000 SUI to the buyer. The same stressed book now clears the proceeds floor by 16.46 USDC. The reported minimum is measured in 1,000 SUI steps."],
-    ["A larger allocation can hurt","Change the outside price to 1.95. Only 78,000–81,000 SUI outside works. With 100,000 SUI the buyer replaces too many better bids. Try the largest passing size."],
-  ] as const;
-  function go(i:number) {
-    const next=exampleCase();
-    if (i===0) next.shock={...noShock};
-    next.allocation=["0","0","31000","32000","100000"][i]!;
-    if(i===4) next.ticket.outsidePrice="1.95";
-    choose(next);setStep(i);
-  }
-  return <div className="case-guide">
-    <div><span className="micro">Worked example · {step+1} / 5</span><h2>{chapters[step]![0]}</h2>
-      <p>{chapters[step]![1]}</p></div>
-    <div className="actions">
-      <button className="btn btn-sm" disabled={!step} onClick={()=>go(step-1)}>Previous</button>
-      <button className="btn btn-sm btn-primary" onClick={()=>step<4?go(step+1):close()}>{step<4?"Next step":"Explore this case"} <ArrowRight size={14}/></button>
-      <button className="icon-button" aria-label="End walkthrough" onClick={close}><X size={17}/></button>
-    </div>
-  </div>;
-}
-
 export function RiskDesk() {
-  const [data,setData]=useState<DeskCase>(()=>session?.data??exampleCase());
+  const [data,setData]=useState<DeskCase>(()=>session?.data??emptyCase());
   const [pinned,setPinned]=useState<DeskCase | undefined>(()=>session?.pinned);
   const pin=useMemo(()=>pinned && evaluatePin(pinned),[pinned]);
-  const [guide,setGuide]=useState(false);
-  const [before,setBefore]=useState<DeskCase | undefined>(()=>session?.before);
+  const [marketLoading,setMarketLoading]=useState(()=>!session?.data);
+  const [marketError,setMarketError]=useState("");
   const [showInputs,setShowInputs]=useState(false);
   const [inspected,setInspected]=useState<{source:DeskCase["source"];price:bigint}>();
   const [depthTest,setDepthTest]=useState<{ data:DeskCase; row:SaleScenario }>();
   useEffect(()=>setDepthTest(undefined),[data]);
   const {motion,setMotion}=useCitadel();
-  useEffect(()=>{session={data,pinned,before};},[data,pinned,before]);
-  const change=(next:DeskCase)=>{setGuide(false);setData(next);};
+  useEffect(()=>{session={data,pinned};},[data,pinned]);
+  const fetchLive=()=>{
+    const controller=new AbortController();
+    setMarketLoading(true);setMarketError("");
+    loadMarket(controller.signal).then(snapshot=>{
+      if(!controller.signal.aborted){
+        setData(prev=>prev.source.kind==="empty" && !prev.ticket.quantity ? marketCase(snapshot,prev) : prev);
+      }
+    }).catch(()=>{
+      if(!controller.signal.aborted) setMarketError("Live DeepBook SUI/USDC orderbook is temporarily unavailable. Retry or enter bids manually.");
+    }).finally(()=>{
+      if(!controller.signal.aborted) setMarketLoading(false);
+    });
+    return ()=>controller.abort();
+  };
+  useEffect(()=>{
+    if(session?.data && session.data.source.kind!=="empty") return;
+    return fetchLive();
+  },[]);
+  const change=(next:DeskCase)=>{setMarketError("");setData(next);};
   const pinCurrent=()=>setPinned(structuredClone(data));
+  const needsSize=!data.ticket.quantity.trim();
   const {result:a,route,error,allocationError}=useMemo(()=>analyzeCase(data),[data]);
   const risk=useMemo(()=>route ? reviewStudy(data,Date.now()) : undefined,[data,route]);
   const complete=risk?.result ? route : undefined;
@@ -183,10 +173,6 @@ export function RiskDesk() {
     panel?.scrollIntoView({block:"start"});
   }
   const hasBook=data.source.kind!=="empty";
-  const sprint=()=>{
-    if(!guide){ setBefore(data); setData({...exampleCase(),shock:{...noShock}});setGuide(true); }
-    else setGuide(false);
-  };
   return <div className="risk-screen" data-motion={motion}>
     <a className="skip-link" href="#risk" onClick={e=>{e.preventDefault();document.getElementById("desk-start")?.focus();}}>Skip to results</a>
     <header className="desk-nav">
@@ -211,8 +197,6 @@ export function RiskDesk() {
           <h1>Rehearse a sale</h1>
         </div>
         <div className="desk-top-actions">
-          {!guide&&before&&<button className="desk-link" onClick={()=>{change(before);setBefore(undefined);}}><ArrowLeft size={14}/> Restore previous case</button>}
-          <button className="btn btn-sm" onClick={sprint}><BookOpen size={16}/>{guide?"End example":"Walk through example"}</button>
           <button className="btn btn-sm" disabled={!pinned && !complete}
             title={pinned?"Clear the comparison":"Keep this case to compare with later changes in this tab"}
             onClick={()=>pinned ? setPinned(undefined) : pinCurrent()}>
@@ -223,11 +207,11 @@ export function RiskDesk() {
       </div>
       <div className="source-line">
         <div className="source-label"><span className="micro">{sourceTitle(data)}</span>
-          <small>{!hasBook?"Entered reference · no bids":data.source.kind==="snapshot"?"Market sample · modeled fills":data.source.kind==="example"?"Example prices · no market feed":"Your prices · no market feed"}</small>
+          <small>{marketLoading?"Loading live DeepBook book…":!hasBook?"No market book loaded":data.source.kind==="snapshot"?"Live Mainnet order book · modeled fills":"Your prices · no market feed"}</small>
         </div>
         <SourcePanel data={data} change={change} route={complete} pinCurrent={pinned ? undefined : pinCurrent}/>
       </div>
-      {guide&&<Guide choose={setData} close={()=>setGuide(false)}/>}
+      {marketError&&<div className="desk-issue" role="alert">{marketError}{" "}<button className="desk-link" onClick={()=>{void fetchLive();}}><RefreshCw size={13}/> Retry live book</button></div>}
       {pin&&<CaseComparison pin={pin} current={a && complete ? {data,a,route:complete,primary:baseline(a,complete,risk?.result)} : undefined} swap={()=>{
         setPinned(data);
         change(pin.data);
@@ -241,7 +225,14 @@ export function RiskDesk() {
           <Parameters data={data} set={change} analysis={a} choose={choose}/>
         </aside>
         <div className="risk-output" id="desk-start" tabIndex={-1}>
-          {!a?<div className="desk-input-error" role="alert">
+          {needsSize ? <div className="desk-input-error" role="status">
+            <Info size={24}/>
+            <h2>{marketLoading?"Loading live SUI/USDC market data…":hasBook?"Live DeepBook book ready":"Enter your sale parameters"}</h2>
+            <p>{hasBook&&data.source.kind==="snapshot"
+              ? `Midpoint ${data.source.snapshot.referencePrice} USDC/SUI across ${data.source.snapshot.bids.length} live bid levels. Enter your SUI sale size to calculate fill depth, slippage, and execution risk.`
+              : "Load the live DeepBook SUI/USDC book, enter bids manually, or open a saved case JSON file."}</p>
+            <button className="desk-link" onClick={()=>{setShowInputs(true);document.querySelector(".desk-main")?.scrollTo({top:0});}}>Enter sale size</button>
+          </div> : !a?<div className="desk-input-error" role="alert">
             <Info size={24}/><h2>Check the inputs</h2><p>{error}</p>
             <button className="desk-link" onClick={()=>{setShowInputs(true);document.querySelector(".desk-main")?.scrollTo({top:0});}}>Review parameters</button>
           </div>:<>

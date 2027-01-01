@@ -2,7 +2,7 @@ import { bcs } from "@mysten/sui/bcs";
 import { isValidTransactionDigest } from "@mysten/sui/utils";
 import { inspectPtb } from "./ptbInspect.ts";
 import { assertTransition, phases, terminal, type ReviewCase, type Snapshot } from "./lifecycle.ts";
-import { fullAddress, mist, TESTNET_GENESIS, understand, validRules, validTime, type Rulebook } from "./rulebook.ts";
+import { fullAddress, mist, CHAIN_GENESIS, understand, validRules, validTime, type Rulebook } from "./rulebook.ts";
 import type { PtbEffects, PtbReport } from "./ptbTypes.ts";
 import type { AdviceRecord } from "./reviewAdvice.ts";
 
@@ -42,7 +42,8 @@ const fileError="Choose an original Citadel review JSON file up to 2 MiB. Keep t
  * Only the inspector's public, re-derived report leaves this function. */
 function rebuild(c:ReviewCase) {
   const t=c.inspection,o=c.observation,i=c.intent;
-  requireMatch(t?.ok===true && o && o.network==="testnet" && o.chainId===TESTNET_GENESIS && mist(o.epoch,true) &&
+  const expectedGenesis = o && (o.network==="mainnet" || o.network==="testnet") ? CHAIN_GENESIS[o.network] : "";
+  requireMatch(t?.ok===true && o && expectedGenesis!=="" && o.chainId===expectedGenesis && mist(o.epoch,true) &&
     mist(o.checkpoint) && validTime(o.observedAt) && validTime(o.checkpointAt) &&
     mist(t.gasPrice) && mist(t.gasBudget) && t.gasPrice===o.referenceGasPrice &&
     Array.isArray(t.gasPayments) && t.gasPayments.length>0 && t.gasPayments.length<=250 &&

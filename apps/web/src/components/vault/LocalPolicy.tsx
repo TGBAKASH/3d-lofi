@@ -7,7 +7,7 @@ import { guardianRoles } from "../../lib/agents";
 import { useNow, useLocalWindow } from "../../lib/rehearsal";
 import { ActivityBreakdown } from "../ActivityBreakdown";
 import { localReview } from "../../lib/review";
-import { ledgerCurrent, SAFE_ADDRESS, useCitadel } from "../../lib/store";
+import { ledgerCurrent, useCitadel } from "../../lib/store";
 import { sampleAddress } from "../../lib/addresses";
 import {
   addRecipient, editGuardian, guardianStatus, limitChanges, localLimits, recipientList, sui,
@@ -133,7 +133,7 @@ function Recipients() {
           <div className="split-title">
             <div className="actions">
               {address === primary && <strong>Treasury</strong>}
-              {sampleAddress(address) && <span className="pill pill-approval">Sample address</span>}
+              {sampleAddress(address) && <span className="pill pill-approval">Reserved test</span>}
             </div>
             <div className="actions">
               {address !== primary && <button className="text-action" disabled={disabled}
@@ -143,7 +143,7 @@ function Recipients() {
             </div>
           </div>
           <Address address={address} full/>
-          {sampleAddress(address) && <small>For rehearsals and simulation only. Wallet signing is disabled for this address.</small>}
+          {sampleAddress(address) && <small>Wallet signing is disabled for reserved test addresses.</small>}
           {remove === address && <div className="notice">
             <p>{recipients.length === 1 ? "This removes the last recipient and blocks all local transfers." :
               address === primary ? "The next address will become the treasury for new instructions." : "Future transfers to this recipient will be blocked."}</p>
@@ -166,12 +166,6 @@ function Recipients() {
         </label>
         <button className="btn" disabled={disabled || !recipient.trim()}><Plus/> Add recipient</button>
       </form>
-      {!recipients.includes(SAFE_ADDRESS) && <div>
-        <button className="text-action" disabled={disabled} onClick={() => { clear(); setRecipient(SAFE_ADDRESS); }}>
-          Fill sample address
-        </button>
-        <small>For rehearsals. Use Add recipient to approve it in this browser.</small>
-      </div>}
       {feedback}
     </div>
   </section>;

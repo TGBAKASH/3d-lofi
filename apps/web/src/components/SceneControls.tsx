@@ -19,14 +19,14 @@ function compareOnGate(staged: boolean) {
 
 function GateComparison() {
   const { comparison, error } = useStages();
-  const { sample, requests, selected } = usePlan();
+  const { requests, selected } = usePlan();
   if (!comparison) return <div className="map-readout">{error}</div>;
   const format = (at:number) => timeLabel(at-comparison.now);
   const strict = comparison.strict.rows[selected]!;
   const flexible = comparison.flexible.rows[selected]!;
   return <section className="map-readout gate-comparison" aria-label="Gate order comparison">
     <div className="clock-subject">
-      <span className="micro">{sample ? "Sample" : "Browser"} · In stages</span>
+      <span className="micro">Browser · In stages</span>
       <button onClick={() => compareOnGate(false)}><Clock3/> Time slider</button>
     </div>
     <div className="compare-step">
@@ -42,7 +42,7 @@ function GateComparison() {
 
 function GatePreview() {
   const { row, plan, now, index, offset } = useProjection();
-  const { setOffset, jumpTo, sample, selected, staged } = usePlan();
+  const { setOffset, jumpTo, selected, staged } = usePlan();
   const end = plan && analyzeTiming(plan.frames, selected, now+offset).next;
   const first = plan?.frames.find(f => f.rows[selected]?.counted);
   if (!row || !plan) return <div className="map-readout">
@@ -54,7 +54,7 @@ function GatePreview() {
   const result = verdict(row.decision.decision);
   const jump = first && first.at > now+offset ? first : end;
   return <section className="map-readout gate-preview" aria-label="Gate clock" data-fit={row.counted}>
-    <div className="clock-subject"><span className="micro"><Clock3 size={14}/> {sample ? "Sample" : "Browser"} · #{selected+1}</span>
+    <div className="clock-subject"><span className="micro"><Clock3 size={14}/> Browser · #{selected+1}</span>
       <span className="clock-state" data-state={row.decision.decision}>{result}</span>
     </div>
     <div className="clock-time">
@@ -106,8 +106,8 @@ export function SceneControls({ overview, toggleOverview, reset, select, selectG
   const motionLabel = motion ? "Pause motion" : "Resume motion";
   return <>
     <div className="scene-info">
-      <span className="micro"><i className="stripes"/> {overview ? "All six districts" :
-        "District "+String(navigation.indexOf(item)+1).padStart(2,"0")+" / 06"}</span>
+      <span className="micro"><i className="stripes"/> {overview ? "All five districts" :
+        "District "+String(navigation.indexOf(item)+1).padStart(2,"0")+" / 05"}</span>
       <h1>{overview ? "Citadel map" : item.map}</h1>
       <TransferLink overview={overview}/>
     </div>

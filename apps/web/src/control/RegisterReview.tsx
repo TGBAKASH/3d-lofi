@@ -17,20 +17,13 @@ const labels: Record<Finding["issues"][number], string> = {
   recipient: "Recipient mismatch",
 };
 const header = "reference,recipient,amount_sui";
-// This file is independent of the operator's actual payment book.
-const sample = [
-  header,
-  "OPS-1046,0x" + "de".repeat(32) + ",68500",
-  "OPS-1047,0x" + "ce".repeat(32) + ",325000",
-  "OPS-1048,0x" + "ba".repeat(32) + ",235001",
-].join("\r\n") + "\r\n";
 
-function downloadSample() {
-  const file = new Blob([sample], {type:"text/csv;charset=utf-8"});
+function downloadTemplate() {
+  const file = new Blob([header + "\r\n"], {type:"text/csv;charset=utf-8"});
   const link = document.createElement("a");
   const url = URL.createObjectURL(file);
   link.href = url;
-  link.download = "citadel-fictional-register.csv";
+  link.download = "citadel-register-template.csv";
   try { link.click(); }
   finally { window.setTimeout(() => URL.revokeObjectURL(url), 2000); }
 }
@@ -121,7 +114,7 @@ function Findings({report,onOpen}: {report:RegisterReport} & Navigation) {
   </section>;
 }
 
-export function RegisterReview({data,onOpen,onRows,report}: Props) {
+export function RegisterReview({onOpen,onRows,report}: Props) {
   const [source,setSource] = useState<{name:string; count:number; generation:number}>();
   const [error,setError] = useState("");
   const [reading,setReading] = useState(false);
@@ -186,13 +179,8 @@ export function RegisterReview({data,onOpen,onRows,report}: Props) {
             {(source || reading || error) && <button onClick={() => {reset(); input.current?.focus();}}>
               <X size={15}/> Clear register
             </button>}
-            {data.mode === "practice" && <>
-              {!source && !reading && <button onClick={()=>void load(new File([sample], "citadel-fictional-register.csv"))}>Try sample</button>}
-              <button onClick={downloadSample}><Download size={15}/> Download sample CSV</button>
-            </>}
+            <button onClick={downloadTemplate}><Download size={15}/> Blank CSV template</button>
           </div>
-          {data.mode === "practice" &&
-            <small>Fictional sample · OPS-1048 is intentionally 1 SUI above the original practice hold.</small>}
           {source && <small className="rr-file"><bdi>{source.name}</bdi> · {source.count} row{source.count === 1 ? "" : "s"}</small>}
         </div>
       </div>

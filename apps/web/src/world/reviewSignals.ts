@@ -52,7 +52,7 @@ export function reviewSignals(selected:WorldReview|null, decision:PolicyDecision
     GLACIER:read("GLACIER"), ROUTER:read("ROUTER"), SENTINEL:read("SENTINEL"),
     RIPPLE:read("RIPPLE"), ARCHIVIST:read("ARCHIVIST"),
   };
-  const paths:Record<Route,Flow> = {gate:"rest",treasury:"rest",redteam:"rest",archive:"rest",execution:"rest"};
+  const paths:Record<Route,Flow> = {gate:"rest",treasury:"rest",archive:"rest",execution:"rest"};
   const state=(shield:ShieldMode):Signals=>({shield,findings,paths});
   if (paused) {
     paths.execution="stopped";
@@ -62,8 +62,6 @@ export function reviewSignals(selected:WorldReview|null, decision:PolicyDecision
   const blocked=Object.values(findings).includes("blocked");
   if (blocked || phase==="FAILED" || (!selected && (decision?.decision==="BLOCKED" || decision?.decision==="SIMULATION_FAILED"))) {
     paths.execution="stopped";
-    // A transport failure on its own is not evidence of a policy violation.
-    if(blocked || (!selected && decision?.decision==="BLOCKED")) paths.redteam="stopped";
     if (findings.SENTINEL==="blocked" || findings.RIPPLE==="blocked") paths.treasury="stopped";
     return state("blocked");
   }

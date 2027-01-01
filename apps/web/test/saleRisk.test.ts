@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { exampleCase, exportCase, importCase, calculateCase, marketCase, withoutBids, POOL_ID, TRADE_SOURCE, type DeskCase, MAX_CASE } from "../src/risk/case.ts";
+import { exportCase, importCase, calculateCase, marketCase, withoutBids, POOL_ID, TRADE_SOURCE, type DeskCase, MAX_CASE } from "../src/risk/case.ts";
+import { exampleCase } from "./deskFixture.ts";
 import { assessStudy, defaultStudy, emptyPool, emptyProviders, MAX_PROVIDER_TEXT, reviewStudy, studyAge, studyChanges, studyExport, type StudyDraft } from "../src/risk/study.ts";
 import { scenarioExplanation, scenarioLabel, riskHeadline, percent } from "../src/risk/studyText.ts";
 import { compareCases, evaluatePin, repricePin } from "../src/risk/compare.ts";
@@ -71,6 +72,7 @@ test("provider clocks and manual reserve ages stay separate and a refresh drops 
     schema:"citadel.market.v1", poolId:POOL_ID, observedAt:now-1000, fetchedAt:now, bids:[{price:"2",size:"50000"}],
     bestAsk:"2.02",referencePrice:"2.01",independent:{price:"2.001",source:TRADE_SOURCE,observedAt:now-70000},
   });
+  data.ticket.quantity="50000";
   data.study=sample().study;
   assert(studyAge(data,now+20_000).currentComparison);
   assert(!studyAge(data,now+20_001).currentComparison);

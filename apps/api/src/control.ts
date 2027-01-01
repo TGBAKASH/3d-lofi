@@ -2,24 +2,12 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { fileURLToPath } from "node:url";
 import { normalizeSuiAddress, MAX_U64 } from "../../../packages/policy/src/index.ts";
-import type { Actor, ControlCommand, ControlSnapshot, Mandate } from "../../../packages/policy/src/mandate.ts";
+import type { Actor, ControlCommand, ControlSnapshot, ControlUnconfigured, Mandate } from "../../../packages/policy/src/mandate.ts";
 import { openControlBook } from "./controlBook.ts";
 import { ApiError, readBody } from "./http.ts";
 import { address, array, object, oneOf, text } from "./input.ts";
 
 const roles = ["maker", "risk", "treasury", "auditor"] as const;
-const demo: Actor[] = [
-  { id: "maker", name: "Morgan Lee", role: "maker" },
-  { id: "risk", name: "Alex Chen", role: "risk" },
-  { id: "treasury", name: "Sam Rivera", role: "treasury" },
-  { id: "auditor", name: "Priya Rao", role: "auditor" },
-];
-const practice: Mandate = {
-  version: "RESERVE-01", limit: "1000000000000000", perRequest: "500000000000000",
-  dualAt: "100000000000000", ttlMs: 86_400_000,
-  recipients: ["Custody reserve", "Validator operations", "Liquidity reserve", "Grant distribution"]
-    .map((name, i) => ({ name, address: "0x" + ["ab","de","ce","ba"][i]!.repeat(32) })),
-};
 
 function check(ok: unknown, field: string): asserts ok {
   if (!ok) throw new ApiError(400, "Check the " + field + ".");
@@ -99,69 +87,48 @@ function readTeam(raw: string) {
   return { mandate, operators };
 }
 
-function populate(book: ReturnType<typeof openControlBook>, now: number) {
-  const add = (i: number, sui: number, purpose: string, minutes: number, decision?: "approve" | "reject") => {
-    const at = now - minutes * 60_000;
-    const base = { key: "sample-" + i, policy: practice.version };
-    const p = book.run(demo[0]!, practice, at, { ...base, action: "submit", purpose,
-      reference: "OPS-" + (1045 + i), amount: String(BigInt(sui) * 1_000_000_000n),
-      recipient: practice.recipients[i]!.address }).payments[0]!;
-    if (decision) book.run(demo[p.required[0] === "risk" ? 1 : 2]!, practice, at + 120_000,
-      { ...base, action: decision, id: p.id, version: p.version,
-        note: decision === "approve" ? "Matched the approved allocation schedule." : "Reconcile the custody statement before resubmission." });
-  };
-  add(0, 170_000, "Rebalance the custody buffer", 150, "reject");
-  add(1, 68_500, "Fund the validator operations account", 95, "approve");
-  add(2, 325_000, "Restore the quarterly liquidity reserve", 38, "approve");
-  add(3, 235_000, "Fund the next milestone distribution", 12);
-}
-
 export function createControls(env: NodeJS.ProcessEnv, file?: string) {
   let team: ReturnType<typeof readTeam> | undefined;
   if (env.CITADEL_CONTROL_TEAM !== undefined) {
     try { team = readTeam(env.CITADEL_CONTROL_TEAM); }
     catch { throw new Error("Invalid CITADEL_CONTROL_TEAM. Review the roster and mandate configuration."); }
   }
-  const mandate = team?.mandate ?? practice;
   let book: ReturnType<typeof openControlBook> | undefined;
 
   function identify(req: IncomingMessage): Actor {
-    const bearer = req.headers.authorization;
-    const exercise = req.headers["x-citadel-practice"];
-    if (team) {
-      if (!exercise && bearer && /^Bearer [0-9a-f]{64}$/.test(bearer)) {
-        const digest = createHash("sha256").update(bearer.slice(7)).digest();
-        for (const o of team.operators) {
-          if (timingSafeEqual(digest, Buffer.from(o.digest, "hex"))) return o.actor;
-        }
-      }
-      throw new ApiError(401, "Sign in with a valid operator token.");
+    if (!team) {
+      throw new ApiError(503, "Approval queue is not configured on this deployment.");
     }
-    const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "") &&
-      /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(req.headers.host ?? "");
-    const actor = demo.find(a => a.id === (exercise ?? (req.method === "GET" ? "risk" : null)));
-    if (!local || bearer !== undefined || !actor) throw new ApiError(403, "Use a local practice identity.");
-    return actor;
+    const bearer = req.headers.authorization;
+    if (bearer && /^Bearer [0-9a-f]{64}$/.test(bearer)) {
+      const digest = createHash("sha256").update(bearer.slice(7)).digest();
+      for (const o of team.operators) {
+        if (timingSafeEqual(digest, Buffer.from(o.digest, "hex"))) return o.actor;
+      }
+    }
+    throw new ApiError(401, "Sign in with a valid operator token.");
   }
 
-  async function handle(req: IncomingMessage) {
-    if (req.method === "GET" && team && !req.headers.authorization && !req.headers["x-citadel-practice"]) {
+  async function handle(req: IncomingMessage): Promise<ControlSnapshot | ControlUnconfigured | { mode: "team"; signInRequired: true; authorizesExecution: false }> {
+    if (!team) {
+      if (req.method === "GET") {
+        return { mode: "unconfigured", configured: false, authorizesExecution: false };
+      }
+      throw new ApiError(503, "Approval queue is not configured. Set CITADEL_CONTROL_TEAM to enable team review.");
+    }
+    if (req.method === "GET" && !req.headers.authorization) {
       return { mode: "team", signInRequired: true, authorizesExecution: false };
     }
     const actor = identify(req);
     const input = req.method === "POST" ? command(await readBody(req)) : undefined;
     const now = Date.now();
     if (!book) {
-      const path = team ? file ?? fileURLToPath(new URL("../data/control.sqlite", import.meta.url)) : ":memory:";
-      const opened = openControlBook(path);
-      try {
-        if (!team) populate(opened, now);
-        book = opened;
-      } catch (error) { opened.close(); throw error; }
+      const path = file ?? fileURLToPath(new URL("../data/control.sqlite", import.meta.url));
+      book = openControlBook(path);
     }
     return {
-      mode: team ? "team" : "practice", actor, ...(team ? {} : { actors: demo }),
-      mandate, now, ...book.run(actor, mandate, now, input), authorizesExecution: false,
+      mode: "team", actor, mandate: team.mandate, now,
+      ...book.run(actor, team.mandate, now, input), authorizesExecution: false,
     } satisfies ControlSnapshot;
   }
   return { handle, teamMandate: team?.mandate, identify, close: () => { book?.close(); book = undefined; } };

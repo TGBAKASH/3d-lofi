@@ -3,13 +3,19 @@ import { Transaction } from "@mysten/sui/transactions";
 import { isValidTransactionSignature } from "@mysten/sui/verify";
 import { isValidTransactionDigest } from "@mysten/sui/utils";
 import { checkPtbFinality, checkPtbSimulation, inspectPtb, PTB_INCLUDE, type PtbEffects, type PtbReport } from "../../../packages/policy/src/ptb.ts";
-import { fullAddress, mist, TESTNET_GENESIS, validTime, type Intent, type Observation } from "../../../packages/policy/src/rulebook.ts";
+import { fullAddress, mist, CHAIN_GENESIS, validTime, type Intent, type Observation } from "../../../packages/policy/src/rulebook.ts";
 import { ApiError } from "./http.ts";
 import { checkpointMember } from "./checkpoint.ts";
 
-export const TESTNET_URL="https://fullnode.testnet.sui.io:443";
-export function testnetClient(fetcher:typeof fetch=fetch) {
-  return new SuiGrpcClient({network:"testnet",baseUrl:TESTNET_URL,fetch:(input,init)=>fetcher(input,{...init,redirect:"error"})});
+export type SuiNetwork = "mainnet" | "testnet";
+export const MAINNET_URL = "https://fullnode.mainnet.sui.io:443";
+export const TESTNET_URL = "https://fullnode.testnet.sui.io:443";
+export function suiClient(network: SuiNetwork = "mainnet", fetcher: typeof fetch = fetch) {
+  const baseUrl = network === "mainnet" ? MAINNET_URL : TESTNET_URL;
+  return new SuiGrpcClient({ network, baseUrl, fetch: (input, init) => fetcher(input, { ...init, redirect: "error" }) });
+}
+export function testnetClient(fetcher: typeof fetch = fetch) {
+  return suiClient("testnet", fetcher);
 }
 export interface SuiEvidence {
   bytes:Uint8Array;
@@ -27,15 +33,16 @@ export interface Network {
 }
 export type ReceiptLookup={kind:"record";effects:PtbEffects}|{kind:"expired"|"unknown"};
 const unavailable=(message:string)=>new ApiError(422,message);
-export function createNetwork(client:SuiGrpcClient=testnetClient(),clock:()=>number=Date.now):Network {
-  async function anchor(signal:AbortSignal) {
-    const {response:r}=await client.ledgerService.getServiceInfo({},{abort:signal});
-    const checkpointAt=Number(r.timestamp?.seconds)*1000+Math.floor(Number(r.timestamp?.nanos)/1e6);
-    const now=clock();
-    if(r.chain!=="testnet" || r.chainId!==TESTNET_GENESIS || !mist(String(r.epoch),true) || !mist(String(r.checkpointHeight)) ||
-        !validTime(checkpointAt) || !validTime(now) || now-checkpointAt>90_000 || checkpointAt>now+15_000)
-      throw unavailable("The provider could not establish a current checkpoint on the pinned Testnet.");
-    return {network:r.chain,chainId:r.chainId,epoch:String(r.epoch),checkpoint:String(r.checkpointHeight),checkpointAt};
+export function createNetwork(client: SuiGrpcClient = testnetClient(), clock: () => number = Date.now, network: SuiNetwork = "testnet"): Network {
+  const expectedGenesis = CHAIN_GENESIS[network];
+  async function anchor(signal: AbortSignal) {
+    const { response: r } = await client.ledgerService.getServiceInfo({}, { abort: signal });
+    const checkpointAt = Number(r.timestamp?.seconds) * 1000 + Math.floor(Number(r.timestamp?.nanos) / 1e6);
+    const now = clock();
+    if (r.chain !== network || r.chainId !== expectedGenesis || !mist(String(r.epoch), true) || !mist(String(r.checkpointHeight)) ||
+        !validTime(checkpointAt) || !validTime(now) || now - checkpointAt > 90_000 || checkpointAt > now + 15_000)
+      throw unavailable("The provider could not establish a current checkpoint on the pinned Sui " + network + ".");
+    return { network: r.chain, chainId: r.chainId, epoch: String(r.epoch), checkpoint: String(r.checkpointHeight), checkpointAt };
   }
   async function funds(sender:string,signal:AbortSignal):Promise<Observation> {
     const base=await anchor(signal);
@@ -93,8 +100,8 @@ export function createNetwork(client:SuiGrpcClient=testnetClient(),clock:()=>num
   return {
     async build(intent,gasCap,signal,occupied) {
       const observation=await funds(intent.sender,signal);
-      if(!mist(gasCap)||!mist(intent.amount)||!fullAddress(intent.recipient)||intent.asset!=="SUI"||intent.network!=="testnet")
-        throw unavailable("A direct SUI Testnet instruction is required.");
+      if(!mist(gasCap)||!mist(intent.amount)||!fullAddress(intent.recipient)||intent.asset!=="SUI"||intent.network!==network)
+        throw unavailable("A direct SUI "+network+" instruction is required.");
       // Fixed upper bound, with no provider-inserted commands, sponsor or substituted gas.
       const budget=BigInt(gasCap)<10_000_000n?BigInt(gasCap):10_000_000n;
       const maximum=BigInt(intent.amount)+budget;

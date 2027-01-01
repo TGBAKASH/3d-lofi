@@ -43,7 +43,7 @@ test("every transfer stage selects a relevant explanation, never an action that 
   }
   const sample = transferReading({stage:"simulated",sample:true});
   assert.equal(sample.steps[1].tone,"passed");
-  assert.match(sample.steps[2].detail,/Signing stays disabled/);
+  assert.match(sample.steps[2].detail,/Signing is disabled/);
   assert.match(transferReading({stage:"blocked",blockedBy:"RIPPLE"}).steps[0].detail,/RIPPLE/);
   assert.equal(transferReading({stage:"waiting",approval:true}).steps[0].tone,"notice");
   assert.equal(transferReading({stage:"offline"}).destination,"execution-review");

@@ -31,6 +31,7 @@ async function harness(t:TestContext,options:{team?:boolean;model?:Fn;specialist
   const operators=actors.map(a=>({...a,sha256:createHash("sha256").update(tokens.get(a.id)!).digest("hex")}));
   const key=randomBytes(30).toString("hex");
   const env:NodeJS.ProcessEnv={
+    CITADEL_NETWORK:"testnet",
     ...(options.model||options.specialist?{CITADEL_AI_MODEL:"test-model",CITADEL_AI_BASE_URL:"https://example.invalid/v1",CITADEL_AI_API_KEY:key}:{}),
     ...(team?{CITADEL_CONTROL_TEAM:JSON.stringify({operators,mandate})}:{}),
   };
@@ -117,7 +118,6 @@ test("local verification only accepts the loopback Host, trusted origin, strict 
   await call(undefined,403,{headers:{host:"external.invalid:5173"}});
   await call(undefined,403,{headers:{origin:"https://external.invalid"}});
   await call(undefined,403,{headers:{authorization:"Bearer fake"}});
-  await call(undefined,400,{headers:{"x-citadel-practice":"maker"}});
   await call(undefined,400,{path:"/api/verify?maker=local"});
   await call(undefined,405,{method:"DELETE"});
   await call(undefined,204,{method:"OPTIONS",headers:{origin:"http://localhost:5173"}});
@@ -144,7 +144,6 @@ test("the HTTP approval queue hands an exact approved payment to its original ma
   const ask=(actor:Actor,body?:unknown,status=200)=>call(body,status,{actor,path:"/api/control"});
   assert.deepEqual(await call(),{mode:"team",signInRequired:true,authorizesExecution:false});
   await call({},401);await call(undefined,401,{headers:{authorization:"Bearer invalid"}});
-  await call(undefined,400,{actor:maker,headers:{"x-citadel-practice":"maker"}});
   const submit=command(f.sender,"TEAM-A","0.61","Alice",1);
   await call(submit,409,{actor:maker});
   await call(submit,403,{actor:treasury});

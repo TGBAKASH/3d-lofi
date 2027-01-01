@@ -11,7 +11,7 @@ const health = {
 
 test("reject an unknown API, network or receipt contract before enabling record uploads",()=>{
   for (const r of [
-    null, [], {}, { ...health, ok:false },{ ...health,service:"other-api" },{ ...health,network:"mainnet" },
+    null, [], {}, { ...health, ok:false },{ ...health,service:"other-api" },{ ...health,network:"devnet" },
     { ...health, ai:{...health.ai,mode:"unknown"} },
     { ...health, walrus:{...health.walrus,requiresConfirmation:false} },
     { ...health, walrus:{...health.walrus,receiptSchema:"other"} },

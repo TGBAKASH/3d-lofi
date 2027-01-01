@@ -7,12 +7,12 @@ import type { CaseCommand, ReviewCase, Snapshot } from "../../../../packages/pol
 import { terminal } from "../../../../packages/policy/src/lifecycle.ts";
 import { eligible, validRules } from "../../../../packages/policy/src/rulebook.ts";
 import { inspectPtb } from "../../../../packages/policy/src/ptb.ts";
-import { testnetAccount } from "../lib/addresses";
+import { networkAccount } from "../lib/addresses";
 import { ledgerCurrent, useCitadel } from "../lib/store";
 import { verifiedScene } from "../lib/verifiedScene";
 import { unresolvedRequest } from "../lib/ledger";
 import { singleSuiTransfer } from "../lib/review";
-import { dAppKit } from "../lib/sui";
+import { ACTIVE_NETWORK, NETWORK_LABEL, dAppKit } from "../lib/sui";
 import { withWallet } from "../lib/walletAction";
 import { clearSeed, lastSelection, proposedReview, rememberSelection } from "../lib/reviewLink";
 
@@ -22,12 +22,12 @@ function account(c:ReviewCase) {
   const state=useCitadel.getState();
   const a=dAppKit.stores.$connection.get().account;
   if(document.hidden || !state.verify || !a || state.policy.paused || !ledgerCurrent() ||
-    dAppKit.stores.$currentNetwork.get()!=="testnet" || testnetAccount(a)!==c.intent.sender ||
+    dAppKit.stores.$currentNetwork.get()!==ACTIVE_NETWORK || networkAccount(a,ACTIVE_NETWORK)!==c.intent.sender ||
     state.walletAddress!==c.intent.sender || state.evidence.some(r=>{
       if(!unresolvedRequest(r))return false;
       const previous=singleSuiTransfer(r.proposal);
       return previous && previous.to===c.intent.recipient && previous.amount===c.intent.amount;
-    }))throw new ReviewError("Check the current wallet, local pause and unresolved requests. The sender must match on Sui Testnet.");
+    }))throw new ReviewError("Check the current wallet, local pause and unresolved requests. The sender must match on "+NETWORK_LABEL+".");
   return a;
 }
 function project(view?:Snapshot){
@@ -190,7 +190,7 @@ export function useVerification(){
       setBusy("Waiting for independent wallet review");
       let result;
       try{
-        result=await dAppKit.signTransaction({transaction,account:signer,network:"testnet"});
+        result=await dAppKit.signTransaction({transaction,account:signer,network:ACTIVE_NETWORK});
       }catch(e){
         active();
         if(e && typeof e==="object" && "code" in e && e.code===4001) {

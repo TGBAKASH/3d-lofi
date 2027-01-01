@@ -6,7 +6,9 @@ import { verifiedScene, sceneExpired } from "../src/lib/verifiedScene.ts";
 import { transferSnapshot } from "../src/world/transferPath.ts";
 import { reviewSignals } from "../src/world/reviewSignals.ts";
 
-const now=1_800_000_000_000,policy=defaultRules(now);
+const now=1_800_000_000_000;
+const recipient="0x"+"ab".repeat(32);
+const policy={...defaultRules(now,"testnet"),recipients:[{name:"Fixture",address:recipient,from:now,until:now+86_400_000*365}]};
 policy.rolling="1000000000";
 const secretText="EXCLUDED_FROM_WORLD";
 const view={mode:"local" as const,now,policy,budget:budgetAt(policy,[{id:"a",recipient:policy.recipients[0]!.address,

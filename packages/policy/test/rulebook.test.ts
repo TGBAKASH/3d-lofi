@@ -15,7 +15,7 @@ const now=Date.UTC(2026,11,26,12,30);
 const sender="0x"+"12".repeat(32),recipient="0x"+"34".repeat(32),other="0x"+"56".repeat(32);
 const reference="INV-101";
 const instruction="Please send 0.25 SUI to Alice on Sui Testnet.";
-const preset=defaultRules(now-1000);
+const preset=defaultRules(now-1000,"testnet");
 const policy:Rulebook={...preset,recipients:[{address:recipient,name:"Alice",from:now,until:now+DAY_MS}]};
 const intent:Intent={sender,recipient,reference,alias:"Alice",operation:"transfer",network:"testnet",amount:"250000000",decimals:9,asset:"SUI"};
 const observation:Observation={chainId:TESTNET_GENESIS,network:"testnet",checkpoint:"631900",epoch:"27",checkpointAt:now-1500,

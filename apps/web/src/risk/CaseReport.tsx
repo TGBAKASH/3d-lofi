@@ -146,7 +146,7 @@ function Report({ data, a, route, at }: Props & { at: number }) {
         <p><b>{sourceTitle(data)}</b> · {data.source.bids.length} input rows · {a.levels.length} distinct prices.</p>
         {data.imported && <p>Imported inputs are unverified. The desk recalculates results from the case.</p>}
         {data.source.kind === "snapshot" ? <SnapshotNotes data={data} at={at} a={a}/> :
-          <p>{data.source.kind === "example" ? "Illustrative prices" : "User-supplied prices"}. No market feed or observation time.</p>}
+          <p>User-supplied prices. No market feed or observation time.</p>}
       </section>
       {a.levels.length>0 && <BidLossNotes a={a} route={route}/>}
       <section>

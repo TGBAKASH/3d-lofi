@@ -7,8 +7,8 @@ import {
   type useChainBalances, type useVaultGrants, type useVaultState,
 } from "../../lib/chain";
 import { useNow } from "../../lib/rehearsal";
-import { ledgerCurrent, SAFE_ADDRESS, useCitadel } from "../../lib/store";
-import { CITADEL_PACKAGE_ID, dAppKit } from "../../lib/sui";
+import { ledgerCurrent, useCitadel } from "../../lib/store";
+import { ACTIVE_NETWORK, CITADEL_PACKAGE_ID, NETWORK_LABEL, dAppKit } from "../../lib/sui";
 import {
   actionLabels, assertCurrent, describeAction, isAgentAction, isOwner, prepareAction,
   REVIEW_MS, unavailable, type ActionContext, type ActionInput, type ActionKind, type ActionReview,
@@ -138,14 +138,15 @@ export function VaultActions({ vault, balances, grants, now }: Props) {
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
+  const chainId = ("sui:" + ACTIVE_NETWORK) as "sui:mainnet" | "sui:testnet";
   const context: ActionContext = {
     sender: walletAddress,
-    account: conn.isConnected && conn.account.chains.includes("sui:testnet") ? conn.account.address : null,
+    account: conn.isConnected && conn.account.chains.includes(chainId) ? conn.account.address : null,
     packageId: CITADEL_PACKAGE_ID, vaultId, vault: vault.state, vaultCheckedAt: vault.checkedAt,
     grantList: grants.list, grantsCheckedAt: grants.checkedAt,
     walletCheckedAt: balances.checkedAt,
     walletSui: balances.error ? null : balances.balances.find(b => b.isSui)?.amount ?? "0",
-    exampleAddress: SAFE_ADDRESS,
+    exampleAddress: "0x" + "00".repeat(32),
   };
   const { kind } = input;
   const owner = isOwner(vault.state, walletAddress);
@@ -179,9 +180,9 @@ export function VaultActions({ vault, balances, grants, now }: Props) {
         if (!mounted.current || document.hidden || latest.home || latest.district !== "treasury" ||
             latest.vaultId !== vaultId || !ledgerCurrent() || !funds.isSuccess ||
             (object && !object.isSuccess) || (agents && !agents.isSuccess) || !connection.isConnected ||
-            !connection.account.chains.includes("sui:testnet") ||
-            dAppKit.stores.$currentNetwork.get() !== "testnet") {
-          throw new Error("Unable to confirm current Testnet state.");
+            !connection.account.chains.includes(chainId) ||
+            dAppKit.stores.$currentNetwork.get() !== ACTIVE_NETWORK) {
+          throw new Error("Unable to confirm current " + NETWORK_LABEL + " state.");
         }
         assertCurrent(review, input, {
           ...context, account: connection.account.address, sender: latest.walletAddress,

@@ -2,7 +2,8 @@ import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState
 import { useWalletConnection } from "@mysten/dapp-kit-react";
 import { Box, ChevronRight, ChartNoAxesCombined, ClipboardCheck, LayoutDashboard, Menu, Pause, Play, ShieldCheck, X } from "lucide-react";
 import { fetchApiHealth } from "./lib/api";
-import { testnetAccount } from "./lib/addresses";
+import { networkAccount } from "./lib/addresses";
+import { ACTIVE_NETWORK, NETWORK_LABEL } from "./lib/sui";
 import { openDistrict, useCitadel, type AgentId, type District } from "./lib/store";
 import { SelectedReview, useSceneJournal } from "./components/SelectedReview";
 import { SceneControls } from "./components/SceneControls";
@@ -26,7 +27,6 @@ const panels = {
   treasury: lazy(async () => ({ default: (await import("./components/TreasuryPanel")).TreasuryPanel })),
   tribunal: lazy(async () => ({ default: (await import("./components/TribunalPanel")).TribunalPanel })),
   execution: lazy(async () => ({ default: (await import("./components/ExecutionPanel")).ExecutionPanel })),
-  redteam: lazy(async () => ({ default: (await import("./components/RedTeamPanel")).RedTeamPanel })),
   archive: lazy(async () => ({ default: (await import("./components/ArchivePanel")).ArchivePanel })),
 };
 
@@ -97,7 +97,7 @@ function Header() {
       <button aria-label="3D Citadel" aria-pressed={mode === "citadel"} onClick={() => setMode("citadel")}><Box/> <span>3D Citadel</span></button>
     </div>
     <div className="topbar-right">
-      <span className="network"><i/>Sui Testnet</span>
+      <span className="network"><i/>{NETWORK_LABEL}</span>
       <WalletButton/>
     </div>
     <dialog className="nav-drawer" id="navigation-drawer" ref={menu} aria-label="Navigation" onClick={e => { if (e.target === menu.current) menu.current.close(); }}>
@@ -107,7 +107,7 @@ function Header() {
         <button className="btn" onClick={() => setMode(mode === "ops" ? "citadel" : "ops")}>
           {mode === "ops" ? "View in 3D" : "Open Operations"} <ChevronRight/>
         </button>
-        <small>Sui Testnet · {currentDistrict(district).map}</small>
+        <small>{NETWORK_LABEL} · {currentDistrict(district).map}</small>
         <SideStatus afterToggle={()=>finishNavigation(menu.current)}/>
       </div>
     </dialog>
@@ -131,7 +131,7 @@ function SideStatus({afterToggle}: {afterToggle?:()=>void}) {
       {policy.paused ? <Play/> : <Pause/>} {policy.paused ? "Resume transfers" : "Pause transfers"}
     </button>
     <small>{afterToggle ? "Applies to this browser only. The on-chain vault is unchanged." :
-      (apiStatus.online ? "Local API connected" : "Browser only")+" · Testnet"}</small>
+      (apiStatus.online ? "API connected" : "Browser only")+" · "+NETWORK_LABEL}</small>
   </aside>;
 }
 
@@ -211,11 +211,11 @@ export function App() {
   const { mode, home, glacier, desk, control, verify, district, policy, setWallet, setApiStatus, storageError, togglePaused, motion, walletPending } = useCitadel();
   const inGlacier = !!glacier;
   const conn = useWalletConnection();
-  const account = testnetAccount(conn.account);
+  const account = networkAccount(conn.account, ACTIVE_NETWORK);
   useEffect(() => { setWallet(account); }, [account, setWallet]);
   useEffect(() => {
     document.title = inGlacier ? "Glacier · Liquidity intelligence" : verify ? "Verified transfers · LOFI CITADEL" : control ? "Approval queue · LOFI CITADEL" : desk ? "Execution desk · LOFI CITADEL" :
-      home ? "LOFI CITADEL | Sui Rehearsal" : currentDistrict(district).label + " · LOFI CITADEL";
+      home ? "LOFI CITADEL | Sui Treasury & Liquidity Desk" : currentDistrict(district).label + " · LOFI CITADEL";
   }, [home, district, desk, control, verify, inGlacier]);
   useEffect(() => {
     if (home || desk || control || verify || inGlacier) return;

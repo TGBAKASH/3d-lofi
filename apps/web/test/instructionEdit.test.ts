@@ -6,7 +6,7 @@ import {
 import { editableInstruction, previewEdit, revisedInstruction } from "../src/lib/instructionEdit.ts";
 import { localReview, reviewBinding, walletReadiness, type ReviewContext } from "../src/lib/review.ts";
 import { transferFixture } from "./transferFixture.ts";
-import { SAMPLE_RECIPIENT } from "../src/lib/addresses.ts";
+const SAMPLE_RECIPIENT = "0x" + "ab".repeat(32);
 
 const sender = normalizeSuiAddress("0x123");
 const recipient = normalizeSuiAddress("0xabc");

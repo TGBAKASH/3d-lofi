@@ -32,7 +32,7 @@ export function Plan({intent:i,review:c}:{intent:Intent;review?:ReviewCase}){
       <small>{t.commands.map(cmd=>cmd.kind).join(" → ")} · {t.moveCalls.length} Move calls</small>
       {t.digest&&<><b>Transaction digest</b><CopyText text={t.digest}/></>}
     </div>}
-    {illustrative(i)&&<p className="notice">This example address can be inspected and simulated. Approval and signing are disabled.</p>}
+    {illustrative(i)&&<p className="notice">Reserved test address detected. Approval and signing are disabled.</p>}
     {c?.queue&&<p className="notice">Team approval · {c.queue.reviewers.join(", ")} · valid until {when(c.queue.expiresAt)}. The queue grants no wallet access.</p>}
   </section>;
 }

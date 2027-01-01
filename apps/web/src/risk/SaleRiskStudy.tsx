@@ -87,7 +87,7 @@ export function SaleRiskStudy({ data, review, change, inspect, closePreview }: {
     </div>}
     {result && (result.snapshot
       ? <Age data={data} study={result}/>
-      : <p className="study-context">{data.imported ? "Unverified file" : data.source.kind==="example" ? "Illustrative prices" : "Entered prices"} · No market observation time. Estimates depend on the entered fees and available size.</p>)}
+      : <p className="study-context">{data.imported ? "Unverified file" : "Entered prices"} · No market observation time. Estimates depend on the entered fees and available size.</p>)}
     {data.source.kind==="empty" && <p className="study-source">No bids supplied. An AMM pool must cover the full sale on its own here.
       {result?.exposureBasis==="split" && " Stress tests evaluate the separate buyer split."}</p>}
     {result?.book.attribution && <Age data={data} study={result} providers/>}

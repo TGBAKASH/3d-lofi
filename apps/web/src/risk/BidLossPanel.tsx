@@ -129,7 +129,7 @@ export function BidLossPanel({ a, route, data, price, inspect, choose }: {
     <div className="desk-section-title">
       <h2 id="bid-loss-title">What if one bid disappears?</h2>
       {data.imported ? <small>File replay · unverified inputs</small> : data.source.kind === "snapshot" ?
-        <Observation snapshot={data.source.snapshot}/> : <small>{data.source.kind === "example" ? "Example bids" : "Manual bids"}</small>}
+        <Observation snapshot={data.source.snapshot}/> : <small>Manual bids</small>}
     </div>
     {!route || !risk ? <p>Check the outside allocation to compare the same split across prices.</p> :
       !row ? <p>No bids remain after the selected shocks. There is no additional price to remove.</p> : <>

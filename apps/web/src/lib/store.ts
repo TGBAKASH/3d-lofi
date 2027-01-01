@@ -12,12 +12,11 @@ import { historyAhead, localReview, reviewContextKey } from "./review.ts";
 import { applyWalletReport, reconcileReceipt } from "./receiptHistory.ts";
 import type { NodeReceipt, WalletReport } from "./transferReceipt.ts";
 import type { ExampleResult } from "./examples.ts";
-import { SAMPLE_RECIPIENT } from "./addresses.ts";
-import { DEMO_VAULT_ID } from "./sui";
+import { CITADEL_PACKAGE_ID, DEFAULT_VAULT_ID } from "./sui";
 import { offline, type ApiStatus } from "./api.ts";
 
 export type WorldMode = "citadel" | "ops";
-export const districts = ["gate", "treasury", "tribunal", "redteam", "archive", "execution"] as const;
+export const districts = ["gate", "treasury", "tribunal", "archive", "execution"] as const;
 export type District = typeof districts[number];
 export type ReviewSource = "instruction" | "lab" | "example" | "archive";
 /** Read-only visual projection. No evidence or wallet authority flows back from the scene. */
@@ -101,15 +100,13 @@ interface CitadelState extends Ledger {
   attachWalrus(record: EvidenceRecord, blobId: string, aggregatorUrl: string): boolean;
 }
 
-export const SAFE_ADDRESS = SAMPLE_RECIPIENT;
-export const SAFE_PACKAGE_ID = normalizeSuiAddress("0x" + "11".repeat(32));
 export const DEFAULT_POLICY = createDefaultPolicy({
-  vaultId: "vault-demo", owner: normalizeSuiAddress("0x0"),
-  allowedRecipients: [SAFE_ADDRESS], allowedPackages: [SAFE_PACKAGE_ID],
+  vaultId: DEFAULT_VAULT_ID, owner: normalizeSuiAddress("0x0"),
+  allowedRecipients: [], allowedPackages: [normalizeSuiAddress(CITADEL_PACKAGE_ID)],
 });
 
 const initial: Ledger = {
-  vaultId: DEMO_VAULT_ID, policy: DEFAULT_POLICY,
+  vaultId: DEFAULT_VAULT_ID, policy: DEFAULT_POLICY,
   spendHistory: [], replayLog: [], evidence: [], attackResults: [],
 };
 const storageMessage = "Saved history is unavailable. Wallet review and saving are paused.";

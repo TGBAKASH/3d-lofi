@@ -46,20 +46,11 @@ function mine(p: Payment, a: Actor) {
 }
 
 function Operator({data, control}: Session) {
-  const {actor, actors, mode} = data;
+  const {actor} = data;
   return <div className="cr-operator">
     <span className="cr-monogram" aria-hidden="true">{actor.name.split(/\s+/).slice(0,2).map(s=>s[0]).join("")}</span>
-    {mode === "practice" ? <label>
-      <span>Practice actor</span>
-      <select aria-label="Practice actor" value={actor.id} disabled={control.busy}
-        onChange={e=>control.switchActor(e.target.value)}>
-        {(actors ?? [actor]).map(a=><option key={a.id} value={a.id}>{a.name} · {role[a.role]}</option>)}
-      </select>
-      <ChevronDown size={16} aria-hidden="true"/>
-    </label> : <>
-      <div><span>Team · {role[actor.role]}</span><b>{actor.name}</b></div>
-      <button onClick={control.logout}><LogOut size={15}/> Sign out</button>
-    </>}
+    <div><span>Team · {role[actor.role]}</span><b>{actor.name}</b></div>
+    <button onClick={control.logout}><LogOut size={15}/> Sign out</button>
   </div>;
 }
 
@@ -240,7 +231,7 @@ function NewPayment({data,control,close}: Session & {close:(reference?: string)=
     }}>
       <div><div className="cr-eyebrow">Maker · {data.actor.name}</div><h2>New payment</h2></div>
       <label>Business reference
-        <input aria-label="Business reference" autoFocus autoComplete="off" spellCheck={false} placeholder="OPS-1049"
+        <input aria-label="Business reference" autoFocus autoComplete="off" spellCheck={false} placeholder="REF-001"
           value={reference} aria-invalid={!!reference && !!refError} onChange={e=>setReference(e.target.value.toUpperCase())}/>
         {reference && refError && <small className="cr-error">{refError}</small>}
       </label>
@@ -402,10 +393,11 @@ function Access({control}: {control:Service}) {
       <p>Use your operator token. It stays in memory for this session.</p>
       <label>Operator token<input ref={secret} type="password" required autoComplete="off" spellCheck={false}/></label>
       <button className="cr-primary" disabled={control.busy}>Sign in <ArrowRight size={16}/></button>
-    </form> : <h2>{control.busy?"Loading reservations…":"Control service unavailable"}</h2>}
+    </form> : control.unconfigured ? <div>
+      <h2>Team configuration required</h2>
+      <p>The approval queue is not provisioned on this deployment. Configure <code>CITADEL_CONTROL_TEAM</code> on the API server with real operator SHA-256 token digests and approved mandate recipients to enable multi-role payment review.</p>
+    </div> : <h2>{control.busy?"Loading reservations…":"Control service unavailable"}</h2>}
     {control.error && <p className="cr-alert" role="alert">{control.error}</p>}
-    {control.legacyApi && window.location.hostname === "127.0.0.1" && window.location.port === "5173" &&
-      <a href="http://127.0.0.1:5175/#control" rel="noreferrer">Open the separate practice preview on port 5175</a>}
     <a href="#home">Return home</a>
   </section>;
 }
@@ -428,14 +420,14 @@ export function ControlRoom() {
       <div className="cr-frame">
         <div className="cr-heading">
           <div>
-            <div className="cr-eyebrow"><i className="stripes"/> {data?.mode==="practice"?"Practice · Role exercise":"Payment review"}</div>
+            <div className="cr-eyebrow"><i className="stripes"/> Payment review</div>
             <h1>Approval queue</h1>
-            <p>{data?.mode==="practice"?"Switch roles to rehearse a review. ":""}Submission reserves capacity. Approval cannot authorize a transfer.</p>
+            <p>Submission reserves capacity. Approval cannot authorize a transfer.</p>
           </div>
           {data && <Operator data={data} control={control}/>}
         </div>
         <div className="cr-tools">
-          <span><Clock3 size={14}/>{data?"Snapshot · "+date(data.now):"Local control service"}</span>
+          <span><Clock3 size={14}/>{data?"Snapshot · "+date(data.now):"Team control service"}</span>
           <div className="cr-actions">
             <button onClick={control.refresh} disabled={busy}><RefreshCw size={14}/> Refresh</button>
             {data && <button onClick={()=>downloadJson("citadel-control.json",data)} disabled={busy}

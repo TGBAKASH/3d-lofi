@@ -4,7 +4,7 @@ import type { District } from "../lib/store.ts";
 
 export const atelier: Record<District, string> = {
   gate:"ClockHall", tribunal:"Cloister", treasury:"TreasuryMint", execution:"Astrolabe",
-  redteam:"Foundry", archive:"Scriptorium",
+  archive:"Scriptorium",
 };
 
 /** Keep the original instrument orientations. The ledger and execution
@@ -23,7 +23,6 @@ export const sites = [
 export const avenues: { id: Exclude<District,"tribunal">; start: Point; end: Point; color: number }[] = [
   {id:"gate", start:[0,.17,39], end:[0,.17,6.6], color:0x94dafe},
   {id:"treasury", start:[-18,.16,6], end:[-8,.16,-2], color:0x8fd0f0},
-  {id:"redteam", start:[8,.16,-2], end:[18,.16,6], color:0xee735b},
   {id:"archive", start:[-5,.16,2], end:[-14,.16,23], color:0xffb454},
   {id:"execution", start:[5,.16,2], end:[14,.16,23], color:0x43e0cf},
 ];

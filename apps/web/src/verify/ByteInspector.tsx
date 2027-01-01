@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
-import { Transaction } from "@mysten/sui/transactions";
-import { fromBase64, toBase58, toBase64 } from "@mysten/sui/utils";
+import { fromBase64, toBase64 } from "@mysten/sui/utils";
 import { ScanSearch } from "lucide-react";
 import { inspectPtb, PTB_MAX_BYTES, type PtbReport } from "../../../../packages/policy/src/ptb.ts";
 import { checkReviewText, MAX_REVIEW_FILE, reviewFingerprint, type ReviewCheck } from "../../../../packages/policy/src/reviewFile.ts";
 import { phaseLabel } from "../world/reviewSignals";
-import { LAB_ADDRESSES, fullAddress, mist } from "../../../../packages/policy/src/rulebook.ts";
+import { fullAddress, mist } from "../../../../packages/policy/src/rulebook.ts";
 import { toBaseUnits } from "../../../../packages/policy/src/amounts.ts";
+import { ACTIVE_NETWORK, NETWORK_LABEL } from "../lib/sui";
 import { TransactionGraph } from "./TransactionGraph";
 import { useCitadel } from "../lib/store";
 import { CopyText } from "../components/ui";
@@ -25,7 +25,6 @@ export function Technical({report:r}:{report:PtbReport}){
     <pre>{JSON.stringify({inputs:r.inputs,gas:r.gasPayments,packages:r.packages,transfers:r.transfers},null,2)}</pre>
   </details>;
 }
-const exampleSender="0x"+"12".repeat(32);
 function ReviewFileInspector(){
   const motion=useCitadel(s=>s.motion);
   const [error,setError]=useState("");
@@ -80,7 +79,7 @@ function ReviewFileInspector(){
         <div className="split-title"><h3>Recorded review · {phaseLabel[r.phase]}</h3><small>Revision {r.version} · Rulebook v{r.policyVersion}</small></div>
         <p>Instruction and phase sequence agree with the file. {r.report?"The rebuilt transaction matches the recorded digest.":"No transaction was recorded."}</p>
         {r.report&&<>
-          <div className="vf-address"><b>{sui(r.report.amount!)} · Sui Testnet</b>
+          <div className="vf-address"><b>{sui(r.report.amount!)} · {NETWORK_LABEL}</b>
             <p>Sender</p><CopyText text={r.report.sender!}/><p>Recipient</p><CopyText text={r.report.recipient!}/>
             <p>Rebuilt transaction digest</p><CopyText text={r.report.digest!}/></div>
           <dl className="vf-facts">
@@ -110,7 +109,6 @@ export function ByteInspector(){
 function UnsignedInspector(){
   const motion=useCitadel(s=>s.motion);
   const [data,setData]=useState("");
-  const [sample,setSample]=useState(false);
   const [error,setError]=useState("");
   const [result,setResult]=useState<PtbReport>();
   const [sender,setSender]=useState("");
@@ -127,29 +125,16 @@ function UnsignedInspector(){
       const mistValue=toBaseUnits(units,"SUI");
       if((from||to||units) && (!fullAddress(from)||!fullAddress(to)||!mist(mistValue)))
         return setError("Enter all three comparison fields with complete lowercase addresses and an exact SUI amount, or leave all three blank.");
-      setResult(inspectPtb(bytes,from?{sender:from,recipient:to,amount:mistValue!,asset:"SUI",network:"testnet",decimals:9}:undefined));
+      setResult(inspectPtb(bytes,from?{sender:from,recipient:to,amount:mistValue!,asset:"SUI",network:ACTIVE_NETWORK,decimals:9}:undefined));
     }catch{setError("Paste one complete Base64 TransactionData value up to 128 KiB.");}
-  }
-  async function example(changed:boolean){
-    const tx=new Transaction();tx.setSender(exampleSender);tx.setExpiration({Epoch:"1"});
-    tx.setGasPayment([{objectId:"0x44",digest:toBase58(new Uint8Array(32).fill(7)),version:"1"}]);
-    tx.setGasBudget(10000000);tx.setGasPrice(1000);
-    const [part]=tx.splitCoins(tx.gas,["250000000"]);
-    tx.transferObjects([part!],LAB_ADDRESSES[changed?1:0]!);
-    const raw=toBase64(await tx.build());
-    setData(raw);setSender(exampleSender);setRecipient(LAB_ADDRESSES[0]!);setAmount("0.25");setSample(true);
-    decode(raw,exampleSender,LAB_ADDRESSES[0]!,"0.25");
   }
   return <div className="stack">
     <section className="vf-panel stack">
       <div className="split-title"><h2>Inspect transaction bytes</h2><span className="micro">Private · This tab only</span></div>
       <p>Decode a complete Sui programmable transaction block (PTB) locally. Compare the actual outputs with a separate instruction. This tool cannot sign, submit or grant approval.</p>
-      <div className="actions"><button className="btn" onClick={()=>void example(false)}>Load matching example</button>
-        <button className="btn" onClick={()=>void example(true)}>Try a changed recipient</button></div>
-      {sample&&<p className="notice">Illustrative unsigned bytes · Fictional gas references and addresses. No network observation.</p>}
       <label className="field"><span>Unsigned transaction · Base64 BCS</span>
         <textarea className="mono" autoComplete="off" spellCheck={false} rows={3} value={data} maxLength={180000}
-          placeholder="Paste unsigned bytes only. Never enter wallet credentials." onChange={e=>{clear();setSample(false);setData(e.target.value);}}/></label>
+          placeholder="Paste unsigned bytes only. Never enter wallet credentials." onChange={e=>{clear();setData(e.target.value);}}/></label>
       <div className="vf-grid"><label className="field"><span>Expected sender</span><input spellCheck={false} value={sender} onChange={e=>{clear();setSender(e.target.value);}}/></label>
         <label className="field"><span>Expected recipient</span><input spellCheck={false} value={recipient} onChange={e=>{clear();setRecipient(e.target.value);}}/></label></div>
       <div className="vf-inline"><input aria-label="Expected amount in SUI" placeholder="Expected amount in SUI" inputMode="decimal" value={amount}

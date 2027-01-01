@@ -4,9 +4,10 @@ import { ChevronDown, Wallet } from "lucide-react";
 import { shortAddress } from "../../../../packages/policy/src/index.ts";
 import { useCitadel } from "../lib/store";
 import { networkAccount } from "../lib/addresses";
+import { ACTIVE_NETWORK } from "../lib/sui";
 import { Address, Pending } from "./ui";
 
-export function WalletButton({ network="testnet" }: { network?:"mainnet"|"testnet" }) {
+export function WalletButton({ network=ACTIVE_NETWORK }: { network?:"mainnet"|"testnet" }) {
   const conn = useWalletConnection();
   const name = network==="testnet" ? "Testnet" : "Mainnet";
   const address = networkAccount(conn.account,network);

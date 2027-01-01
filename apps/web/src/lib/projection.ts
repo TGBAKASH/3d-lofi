@@ -41,7 +41,7 @@ export function sampleHistory(now: number): SpendRecord[] {
 /** Instant and staged estimates always start with the same activity source. */
 export function planInput(input: ProjectionInput, now: number): PlanInput {
   if (!input.sample && input.unavailable) {
-    throw new Error("Saved history is unavailable. Choose sample history to rehearse.");
+    throw new Error("Saved history is unavailable. Restore browser storage to continue.");
   }
   return {
     policy: input.policy, now, requests: input.requests,
@@ -83,11 +83,11 @@ export function createProjectionReader(project = projectTransfers) {
     until = Infinity;
     try {
       if (!input.sample) {
-        if (input.unavailable) throw new Error("Saved history is unavailable. Choose sample history to rehearse.");
+        if (input.unavailable) throw new Error("Saved history is unavailable. Restore browser storage to continue.");
         const future = [...input.spendHistory, ...input.replayLog].filter(r => r.at > now);
         if (future.length > 0) {
           until = future.reduce((t, r) => Math.min(t,r.at), Infinity);
-          throw new Error("Some recorded activity is ahead of this device’s clock. Check the time or use sample history.");
+          throw new Error("Some recorded activity is ahead of this device’s clock. Check the device time.");
         }
       }
       const plan = project(planInput(input, now));

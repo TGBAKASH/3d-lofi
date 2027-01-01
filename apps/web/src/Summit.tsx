@@ -4,6 +4,7 @@ import { team } from './lib/team';
 import { Brand } from './components/Brand';
 import { WalletButton } from './components/WalletButton';
 import { useCitadel, type WorldMode } from './lib/store';
+import { NETWORK_LABEL } from './lib/sui';
 import { TransferLab } from './TransferLab';
 
 class ModelBoundary extends Component<{children: ReactNode; failed: () => void}, {failed: boolean}> {
@@ -74,7 +75,7 @@ export function Summit({enter}:{enter:(mode:WorldMode)=>void}){
         <a className="summit-desk" href="#risk"><span>Execution desk</span><Arrow turn={-45}/></a>
         <a className="summit-queue" href="#control"><span>Approval queue</span><Arrow turn={-45}/></a>
       </nav>
-      <div className="summit-right"><span className="network"><i/>Sui Testnet</span><WalletButton/></div>
+      <div className="summit-right"><span className="network"><i/>{NETWORK_LABEL}</span><WalletButton/></div>
     </header>
     {Portrait && status !== "failed"
       ? <ModelBoundary failed={fail}>
@@ -85,7 +86,7 @@ export function Summit({enter}:{enter:(mode:WorldMode)=>void}){
       <a className="instrument summit-verify" href="#verify" aria-label="Verified transfers"><i/> VERIFIED TRANSFERS <Arrow turn={-45}/></a>
       <Wordmark/>
       <p>Check transfer limits, test a sale, or review payment requests with your team. <a href="#glacier">Explore liquidity in Glacier →</a></p>
-      <div className="launch"><button className="start-lab" onClick={()=>setLab(true)}>Try transfer lab <Arrow turn={-45}/></button>
+      <div className="launch"><button className="start-lab" onClick={()=>setLab(true)}>Open transfer lab <Arrow turn={-45}/></button>
         <button className="explore" onClick={()=>enter('citadel')}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M12 2 22 7.5v10L12 23 2 17.5v-10zM2 7.5l10 6 10-6M12 13.5V23"/></svg>Explore Citadel</button>
       </div>
       {paused && <b role="status">Firewall paused · Proposals blocked</b>}

@@ -4,7 +4,7 @@ import { normalizeSuiAddress } from "../../../../../packages/policy/src/index.ts
 import { explorerObjectUrl, useChainBalances, useVaultGrants, useVaultState } from "../../lib/chain";
 import { useNow } from "../../lib/rehearsal";
 import { ledgerCurrent, useCitadel } from "../../lib/store";
-import { CITADEL_PACKAGE_ID, DEMO_VAULT_ID } from "../../lib/sui";
+import { CITADEL_PACKAGE_ID, DEFAULT_VAULT_ID, NETWORK_LABEL } from "../../lib/sui";
 import { isOwner, observedAge, recentCheck, vaultWindow, type Vault } from "../../lib/vaultActions";
 import { checkedAddress, sui } from "../../lib/vaultPolicy";
 import { Address, Pending } from "../ui";
@@ -31,13 +31,13 @@ function WalletBalances({ wallet, read, now }: { wallet: string | null; read: Wa
       </button>}
     </div>
     <div className="panel-body stack">
-      {!wallet ? <p className="muted">Connect a Sui Testnet wallet to see balances and prepare vault actions. You can inspect the public vault without one.</p> : <>
+      {!wallet ? <p className="muted">Connect a {NETWORK_LABEL} wallet to see balances and prepare vault actions. You can inspect the public vault without one.</p> : <>
         <Address address={wallet} full/>
-        {read.loading ? <Pending>Reading Testnet balances</Pending> :
+        {read.loading ? <Pending>Reading {NETWORK_LABEL} balances</Pending> :
           read.error || !read.checkedAt ? <p className="alert-banner" role="alert">
             {read.error ?? "No wallet balance has been verified. Check your connection and refresh."}
           </p> : <>
-            {read.balances.length === 0 ? <p className="empty">No positive balances found on Testnet.</p> :
+            {read.balances.length === 0 ? <p className="empty">No positive balances found on {NETWORK_LABEL}.</p> :
               <div className="payment-amount">{native ? sui(native.amount) : "0"} <small>SUI</small></div>}
             <Observation at={read.checkedAt} now={now}/>
             {others.length > 0 && <details className="inset-details">
@@ -145,7 +145,6 @@ export function TestnetVault() {
   const [editing, setEditing] = useState(false);
   const selected = normalizeSuiAddress(vaultId);
   const requested = candidate || selected;
-  const demo = requested === normalizeSuiAddress(DEMO_VAULT_ID);
   const read = useVaultState(requested);
   const balances = useChainBalances(walletAddress);
   const grants = useVaultGrants(selected);
@@ -181,10 +180,10 @@ export function TestnetVault() {
   }
 
   return <div className="stack treasury-column">
-    <div className="micro"><Landmark size={16}/> Sui Testnet · shared assets</div>
+    <div className="micro"><Landmark size={16}/> {NETWORK_LABEL} · shared assets</div>
     <section className="panel">
       <div className="panel-head">
-        <h2 id="testnet-vault" tabIndex={-1}>Testnet vault</h2>
+        <h2 id="testnet-vault" tabIndex={-1}>On-chain vault</h2>
         <button className="btn btn-sm" disabled={read.loading || walletPending} onClick={() => void read.refresh()}>
           <RefreshCw/> Refresh vault
         </button>
@@ -198,20 +197,20 @@ export function TestnetVault() {
           <small>Check a vault from this Citadel package. A preview leaves your current selection and local limits unchanged.</small>
           <div className="actions">
             <button className="btn btn-sm" disabled={!input.trim() || !!candidate}>Preview vault</button>
-            {selected !== normalizeSuiAddress(DEMO_VAULT_ID) &&
-              <button type="button" className="btn btn-sm" onClick={() => preview(DEMO_VAULT_ID)}>Preview default vault</button>}
+            {selected !== normalizeSuiAddress(DEFAULT_VAULT_ID) &&
+              <button type="button" className="btn btn-sm" onClick={() => preview(DEFAULT_VAULT_ID)}>Load configured vault</button>}
             <button className="btn btn-sm btn-ghost" type="button" onClick={closeEditor}>Cancel</button>
           </div>
           {error && <p role="alert" className="alert-banner">{error}</p>}
         </form>}
         <div>
           <div className="split-title">
-            <span className="micro">{candidate ? "Preview only" : "Selected vault"}{demo && " · Default"}</span>
+            <span className="micro">{candidate ? "Preview only" : "Selected vault"}</span>
             {!editing && <button className="text-action" disabled={walletPending} onClick={() => setEditing(true)}>Change vault</button>}
           </div>
           <Address address={requested} full/>
         </div>
-        {read.loading ? <Pending>Verifying vault on Sui Testnet</Pending> :
+        {read.loading ? <Pending>Verifying vault on {NETWORK_LABEL}</Pending> :
           read.error || !read.state ? <p className="alert-banner" role="alert">
             {read.error ?? "No verified vault data is available."}{candidate && " Your selection has not changed."}
           </p> : <>
@@ -224,8 +223,8 @@ export function TestnetVault() {
           </>}
         {!editing && <VaultCapacity key={selected} vaultId={selected} vault={read} grants={grants}/>}
         <details className="inset-details">
-          <summary>Testnet sources</summary>
-          <p>Read from the configured Sui Testnet package. The published package may differ from the current local Move source.</p>
+          <summary>{NETWORK_LABEL} sources</summary>
+          <p>Read from the configured {NETWORK_LABEL} package.</p>
           <Address address={CITADEL_PACKAGE_ID} full/>
           <div><a href={explorerObjectUrl(requested)} target="_blank" rel="noreferrer">Inspect object on Suiscan <ArrowUpRight size={14}/></a></div>
         </details>

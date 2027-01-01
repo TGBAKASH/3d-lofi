@@ -34,7 +34,7 @@ export function checkOrigin(req: IncomingMessage, res: ServerResponse, origin?: 
     res.setHeader("access-control-allow-origin", req.headers.origin);
   }
   res.setHeader("access-control-allow-methods", "GET,POST,OPTIONS");
-  res.setHeader("access-control-allow-headers", "content-type, authorization, x-citadel-practice");
+  res.setHeader("access-control-allow-headers", "content-type, authorization");
 }
 
 export const MAX_BODY_BYTES = 512 * 1024;

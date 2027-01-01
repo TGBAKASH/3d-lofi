@@ -16,7 +16,7 @@ export function IntentComparison({ proposal, full = false }: { proposal: Proposa
   const amount = declared.amount && declared.asset ? formatAmount(declared.amount,declared.asset) : null;
   const complete = payment && intent.commands.some(c => c.kind === "transfer");
   return <section className="intent-comparison" aria-label="Declared and proposed details">
-    <div className="micro">Requested by {proposal.agentId}{intent.action === "swap" && " · Swap example · Input ceiling"}</div>
+    <div className="micro">Requested by {proposal.agentId}{intent.action === "swap" && " · Swap request · Input ceiling"}</div>
     {amount && <div className="payment-amount">{amount} <small>{declared.asset}</small></div>}
     {declared.recipient && <div className="address-block"><span className="micro">Requested recipient</span>
       <Address address={declared.recipient} full/>

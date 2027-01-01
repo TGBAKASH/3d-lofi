@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, Download, RotateCcw } from "lucide-react";
 import type { Pool, Position } from "@citadel/liquidity/model";
 import { D, holding, pairName, SUI } from "@citadel/liquidity/money";
-import { assumptions, hypothetical, marketFor, simulateSafely, simulationVersion, strategies, strategiesFor,
+import { assumptions, marketFor, simulateSafely, simulationVersion, strategies, strategiesFor,
   type Assumptions, type Market, type Outcome, type Scenario, type Strategy } from "@citadel/liquidity/simulation";
 import { breakdown } from "@citadel/liquidity/yield";
 import { path, poolPath, useAccount, useDetails, usePools, usePositions, validId } from "./api";
@@ -209,15 +209,15 @@ export default function Simulator({first,second}:{first?:string;second?:string})
   const data=usePools(),id=validId(first),poolId=validId(second);
   const positions=usePositions(!!id,false,id);
   const position=positions.positions.find(p=>p.id===id);
-  const protocol=first==="cetus"||first==="turbos"?first:position?.protocol;
-  const selectedId=poolId??position?.pool.id;
-  const selected=position?.pool??data.pools.find(p=>p.id===poolId);
+  const defaultPool=data.pools[0];
+  const protocol=first==="cetus"||first==="turbos"?first:position?.protocol??(!first?defaultPool?.protocol:undefined);
+  const selectedId=poolId??position?.pool.id??(!first?defaultPool?.id:undefined);
+  const selected=position?.pool??data.pools.find(p=>p.id===selectedId);
   return <>
     <Heading title="Liquidity simulator" description="Compare a deposit with holding the same tokens under a price change.">
       <a className="gl-button" href="#risk">Execution desk <ArrowRight size={14}/></a>
     </Heading>
     <div className="gl-row"><div className="gl-flex">
-      <a className={"gl-button "+(!first?"gl-primary":"")} href={path("simulator")}>Hypothetical pair</a>
       <a className="gl-button" href={path("portfolio")}>From portfolio</a>
       {selected&&<a className="gl-link" href={poolPath(selected)}>Source pool <ArrowRight size={14}/></a>}
     </div>
@@ -225,7 +225,8 @@ export default function Simulator({first,second}:{first?:string;second?:string})
     <CatalogStatus data={data}/>
     {id&&<WalletStatus data={positions}/>}
     {id&&!owner&&<Note>Select the position’s address in Portfolio to open this simulation.</Note>}
-    {!first?<Workbench market={hypothetical}/>:selectedId&&protocol?<PoolWorkbench protocol={protocol} id={selectedId} position={position}/>:
-      !positions.loading&&(!id||owner)&&<Note tone="warn">The selected pool or position could not be verified.</Note>}
+    {selectedId&&protocol?<PoolWorkbench protocol={protocol} id={selectedId} position={position}/>:
+      !first&&data.catalogs.some(c=>c.isPending)?<small>Loading live Mainnet pools…</small>:
+      !positions.loading&&(!id||owner)&&<Note tone="warn">Choose a live observed pool above to run a liquidity simulation.</Note>}
   </>;
 }
