@@ -2,6 +2,7 @@ import {
   isValidSuiAddress, MAX_U64, normalizeSuiAddress, parseAmount, toBaseUnits,
 } from "../../../../packages/policy/src/index.ts";
 import { recentCheck, vaultWindow, type Vault } from "./vaultActions.ts";
+import { NETWORK_SHORT } from "./networkConfig.ts";
 import type { GrantList, VaultGrant } from "./vaultGrants.ts";
 
 type Observation = { checkedAt: number; loading: boolean; error: string | null };
@@ -45,7 +46,7 @@ export function paymentCapacity(
   { vaultId, vault, grants }: VaultObservations, executor: string | null, now: number,
 ): PaymentCapacity | Unavailable {
   const state = vault.state;
-  if (vault.loading) return unavailable("Waiting for the Testnet vault read.");
+  if (vault.loading) return unavailable("Waiting for the " + NETWORK_SHORT + " vault read.");
   if (vault.error || !state || !isValidSuiAddress(vaultId) || !isValidSuiAddress(state.id) ||
       normalizeSuiAddress(state.id) !== normalizeSuiAddress(vaultId)) {
     return unavailable("Refresh the selected vault to check its balance and limits.");

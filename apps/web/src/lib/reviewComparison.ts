@@ -3,6 +3,7 @@ import {
   type IntentCommand, type Proposal, type RuleResult, type RuleStatus,
 } from "../../../../packages/policy/src/index.ts";
 import type { EvidenceRecord } from "./ledger.ts";
+import { NETWORK_SHORT } from "./networkConfig.ts";
 
 /** Archive IDs are the only selection keys. Never silently substitute a
  * different record when an entry ages out or a restored ID is ambiguous. */
@@ -96,7 +97,7 @@ export function dryRunSource(record: EvidenceRecord) {
   const simulation = record.proposal.simulation;
   if (!simulation) return "No dry run recorded";
   const source = record.kind === "attack" ? "Illustrative example" :
-    record.kind === "tribunal" ? "Source unrecorded" : "Saved Testnet simulation";
+    record.kind === "tribunal" ? "Source unrecorded" : "Saved " + NETWORK_SHORT + " simulation";
   const status = { success: "passed", failed: "failed", unsupported: "unavailable" };
   return source + " · " + status[simulation.status];
 }
@@ -164,10 +165,10 @@ export function compareReviews(a: EvidenceRecord, b: EvidenceRecord) {
   if (a.txDigest || b.txDigest) checks.push(field("Recorded digest", a.txDigest, b.txDigest));
   if (a.expectedDigest || b.expectedDigest) checks.push(field("Expected digest", a.expectedDigest, b.expectedDigest));
   if (a.nodeRead || b.nodeRead) checks.push(
-    field("Saved Testnet result", a.nodeRead?.status, b.nodeRead?.status),
+    field("Saved " + NETWORK_SHORT + " result", a.nodeRead?.status, b.nodeRead?.status),
     field("Checkpoint", a.nodeRead?.checkpoint, b.nodeRead?.checkpoint),
     field("Observed net fee (MIST)", a.nodeRead?.fee, b.nodeRead?.fee),
-    field("Testnet time", a.nodeRead && new Date(a.nodeRead.timestampMs).toISOString(),
+    field(NETWORK_SHORT + " time", a.nodeRead && new Date(a.nodeRead.timestampMs).toISOString(),
       b.nodeRead && new Date(b.nodeRead.timestampMs).toISOString()),
   );
   const verdictChanged = a.decision.decision !== b.decision.decision;

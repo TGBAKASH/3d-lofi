@@ -322,7 +322,7 @@ function verify(phase: PtbEffects["phase"], expected: PaymentIntent, bytes: Uint
       if (result.gasPaymentMocked !== false) issue("MOCK_GAS", "Only simulations funded by the selected real gas coins are eligible.");
       if (row.timestampMs !== null || row.checkpoint !== null) issue("SIMULATION_REPLAY", "A recorded receipt cannot stand in for a new simulation.");
       if (!success) {
-        issue("SIMULATION_FAILED", "The Testnet dry run rejected the transaction. No payment was authorized.");
+        issue("SIMULATION_FAILED", "The dry run rejected the transaction. No payment was authorized.");
         report.status = "failed";
         return report;
       }

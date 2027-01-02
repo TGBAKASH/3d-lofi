@@ -4,6 +4,7 @@ import { formatAmount, toBaseUnits } from "../../../../packages/policy/src/amoun
 import { fullAddress, mist, validRules, type Rulebook, type Budget } from "../../../../packages/policy/src/rulebook.ts";
 import { normalizeSuiAddress, isValidSuiAddress } from "../../../../packages/policy/src/canonical.ts";
 import { CopyText } from "../components/ui";
+import { NETWORK_SHORT } from "../lib/sui";
 import type { VerificationService } from "./useVerification";
 export const sui=(n:string)=>formatAmount(n,"SUI")+" SUI";
 export const when=(ms:number)=>new Date(ms).toISOString().slice(0,19).replace("T"," ")+" UTC";
@@ -116,7 +117,7 @@ export function RuleEditor({service}:{service:VerificationService}){
           {times("Effective from",draft.validFrom,n=>update({validFrom:n}))}
           {times("Expires",draft.expiresAt,n=>update({expiresAt:n}))}
         </fieldset>
-        <div className="vf-scope"><span>Testnet</span><span>Native SUI</span><span>Direct transfer</span><span>No Move calls</span></div>
+        <div className="vf-scope"><span>{NETWORK_SHORT}</span><span>Native SUI</span><span>Direct transfer</span><span>No Move calls</span></div>
         <small>Only these operations can reach signing. Setting a higher limit never enables a package or another network.</small>
       </section>
       <section className="vf-panel stack">

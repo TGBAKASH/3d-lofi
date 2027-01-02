@@ -7,7 +7,7 @@ import { understand } from "../../../../packages/policy/src/rulebook.ts";
 import { terminal, type ReviewCase, type Snapshot } from "../../../../packages/policy/src/lifecycle.ts";
 import { shortAddress } from "../../../../packages/policy/src/canonical.ts";
 import { useCitadel } from "../lib/store";
-import { ACTIVE_NETWORK, NETWORK_LABEL } from "../lib/sui";
+import { ACTIVE_NETWORK, NETWORK_LABEL, NETWORK_SHORT } from "../lib/sui";
 import { proposedReview } from "../lib/reviewLink";
 import { Brand } from "../components/Brand";
 import { CopyText, Pending } from "../components/ui";
@@ -146,8 +146,8 @@ function Approval({service:s,review:c}:{service:VerificationService;review:Revie
     {active&&!mine&&<p className="notice">Only {c.actor} can advance this payment.</p>}
     {active&&mine&&(pause||issue)&&<p className="notice">{issue??"Transfers are paused in this browser."} <a href="#ops/treasury">Check local settings</a></p>}
     {c.phase==="DRAFT"&&mine&&<>
-      <p>Check the addresses above. The service will inspect the exact transaction, reserve eligible principal and simulate it on Testnet.</p>
-      <button className="btn btn-primary" disabled={blocked||stale} onClick={()=>void s.execute({action:"check",...current},"Inspecting the payment and running a Testnet simulation")}>
+      <p>Check the addresses above. The service will inspect the exact transaction, reserve eligible principal and simulate it on {NETWORK_SHORT}.</p>
+      <button className="btn btn-primary" disabled={blocked||stale} onClick={()=>void s.execute({action:"check",...current},"Inspecting the payment and running a "+NETWORK_SHORT+" simulation")}>
         <ShieldCheck/> Inspect and simulate</button></>}
     {["ANALYSING","POLICY_CHECK","SIMULATING"].includes(c.phase)&&<p>Checks are in progress. Refresh to read the latest journal entry.</p>}
     {approve&&<>
@@ -161,16 +161,16 @@ function Approval({service:s,review:c}:{service:VerificationService;review:Revie
       <small>Approval records consent to these bytes. The wallet prompt is a separate step.</small></>}
     {c.phase==="APPROVED"&&mine&&!waiting&&<>
       <p>Compare the wallet’s independent preview with this digest and the full addresses before signing. Decline if anything differs.</p>
-      {walletAddress!==c.intent.sender&&<p className="notice">Connect the sender’s Testnet wallet to continue.</p>}
+      {walletAddress!==c.intent.sender&&<p className="notice">Connect the sender’s {NETWORK_SHORT} wallet to continue.</p>}
       <button className="btn btn-primary" disabled={!canWallet} onClick={()=>void s.wallet(c)}><Wallet/>Review and sign in wallet</button>
       <small>The wallet keeps your key. Citadel checks the returned signature and holds it in memory until you separately choose to submit. Leaving the page discards it.</small></>}
     {c.phase==="SIGNED"&&s.signatureReady&&mine&&<>
       <label className="consent"><input type="checkbox" checked={send} onChange={e=>setSend(e.target.checked)} disabled={!canWallet}/>
-        Submit this signed {displayAmount(c.intent)} payment once on Sui Testnet. Execution may spend gas.</label>
+        Submit this signed {displayAmount(c.intent)} payment once on {NETWORK_LABEL}. Execution may spend gas.</label>
       <button className="btn btn-primary" disabled={!canWallet||!send} onClick={()=>void s.submit(c)}>Submit signed transaction <ArrowRight/></button></>}
     {waiting&&<>
       <p className="notice">{c.declinedAt?"Your wallet declined. Further submission is blocked. ":c.phase==="SIGNED"&&!s.signatureReady?"The signature is unavailable in this tab. ":""}Wallet handoff recorded. No repeat submission. The hold remains until the checkpoint or expired coin references resolve it.</p>
-      {v.actor.role!=="auditor"&&<button className="btn" disabled={blocked} onClick={()=>void s.execute({action:"reconcile",...current},"Checking the exact digest on Testnet")}><RefreshCw/>Check checkpoint</button>}</>}
+      {v.actor.role!=="auditor"&&<button className="btn" disabled={blocked} onClick={()=>void s.execute({action:"reconcile",...current},"Checking the exact digest on "+NETWORK_SHORT)}><RefreshCw/>Check checkpoint</button>}</>}
     {active&&mine&&!waiting&&<button className="btn btn-sm" disabled={blocked} onClick={()=>void s.execute({action:"cancel",...current},"Cancelling this review")}>Cancel review</button>}
     {!active&&<button className="btn" disabled={blocked} onClick={()=>s.newReview()}><Plus/>Start another payment</button>}
   </section>;
@@ -194,7 +194,7 @@ function Current({service:s}:Props){
       <div className="stack">
         <section className="vf-panel stack"><h2>Instruction and transaction</h2><p className="vf-quote">{c.instruction}</p><Plan intent={c.intent} review={c}/>
           {c.observation&&<details><summary>Network and balance evidence</summary>
-            <p>Testnet · Epoch {c.observation.epoch} · Checkpoint {c.observation.checkpoint}</p>
+            <p>{NETWORK_SHORT} · Epoch {c.observation.epoch} · Checkpoint {c.observation.checkpoint}</p>
             <p>Checkpoint time · {when(c.observation.checkpointAt)}</p>
             <p>Owned SUI coin balance · {sui(c.observation.balance)} at {when(c.observation.observedAt)}</p>
             <p>Reference gas price · {c.observation.referenceGasPrice} MIST</p><CopyText text={c.observation.chainId}/>

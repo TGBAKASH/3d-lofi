@@ -10,6 +10,7 @@ import {
 import { unresolvedRequest } from "../lib/ledger";
 import { useCitadel, type Review } from "../lib/store";
 import { sampleAddress } from "../lib/addresses";
+import { NETWORK_LABEL, NETWORK_SHORT } from "../lib/sui";
 import { useStation } from "../lib/station";
 import { TransferSteps } from "../world/TransferSteps";
 import { reviewSeconds, type Stage } from "../world/transferPath";
@@ -25,11 +26,11 @@ function SimulationReport({ check, now }: { check: TestnetCheck; now: number }) 
   const expired = simulationExpired(check, now);
   const left = Math.max(0, Math.ceil((check.at + REVIEW_LIFETIME_MS - now) / 1000));
   const passed = status === "success";
-  return <section className="simulation-report" aria-label="Testnet simulation" data-expired={expired}>
+  return <section className="simulation-report" aria-label={NETWORK_SHORT + " simulation"} data-expired={expired}>
     <div className="split-title">
       <strong>{expired ? "Previous simulation · expired" : passed ? "Simulation passed" :
         status === "failed" ? "Simulation failed" : "Simulation unavailable"}</strong>
-      <span>Testnet · {new Date(check.at).toLocaleTimeString()}</span>
+      <span>{NETWORK_SHORT} · {new Date(check.at).toLocaleTimeString()}</span>
     </div>
     <p>{expired && passed ? "These estimates are out of date. Run a fresh simulation before wallet review." : messages.join(" ")}</p>
     {passed && <>
@@ -115,7 +116,7 @@ function ReviewTransfer({ review }: { review: Review }) {
     const timeout = window.setTimeout(() => {
       if (request.current !== controller) return;
       controller.abort(); request.current = null;
-      setError("Testnet did not respond in time. No wallet prompt was opened.");
+      setError(NETWORK_SHORT + " did not respond in time. No wallet prompt was opened.");
       setBusy(false);
     }, 20_000);
     try {
@@ -129,8 +130,8 @@ function ReviewTransfer({ review }: { review: Review }) {
       const assessed = walletReadiness({ ctx: latest, proposal, sender: latest.walletAddress, check: pending, acknowledged: false, now: at });
       setCheck(pending);
       if (assessed.fresh) latest.recordEvidence({
-        kind: "proposal", title: "Testnet simulation · " + result.detail.status,
-        summary: result.detail.messages[0] ?? "Testnet dry run",
+        kind: "proposal", title: NETWORK_SHORT + " simulation · " + result.detail.status,
+        summary: result.detail.messages[0] ?? NETWORK_SHORT + " dry run",
         proposal: assessed.proposal, decision: assessed.decision,
       });
     } finally {
@@ -160,7 +161,7 @@ function ReviewTransfer({ review }: { review: Review }) {
     <div className="panel-body stack">
       <div className="review-amount">
         <div className="payment-amount">{formatAmount(leg.amount, "SUI")} <small>SUI</small></div>
-        <div><strong>Direct wallet transfer on Sui Testnet</strong>
+        <div><strong>Direct wallet transfer on {NETWORK_LABEL}</strong>
           <small>Proposed by {proposal.agentId} · The Move vault is separate.</small></div>
       </div>
       <TransferSteps id={review.evidenceId} stage={progress} approval={review.decision.requiresHumanApproval}
@@ -186,13 +187,13 @@ function ReviewTransfer({ review }: { review: Review }) {
         </label>}
         <p className="notice" id="execution-status" tabIndex={-1} role="status">{storageError ?
           "Recover saved activity before continuing to wallet review." : busy ?
-          "Requesting a dry run from Sui Testnet…" : readiness.reason}
+          "Requesting a dry run from " + NETWORK_LABEL + "…" : readiness.reason}
           {expiring && " Less than 30 seconds remain. You can run a new simulation without retyping your request."}
         </p>
         {error && <p role="alert" className="alert-banner">{error}</p>}
         <div className="actions review-actions">
           <button className="btn" disabled={!readiness.params || busy || walletPending || !!storageError} onClick={() => void simulate()}>
-            {busy ? <Pending>Simulating</Pending> : <><Play/> {check ? "Simulate again" : "Simulate on Testnet"}</>}
+            {busy ? <Pending>Simulating</Pending> : <><Play/> {check ? "Simulate again" : "Simulate on " + NETWORK_SHORT}</>}
           </button>
           <button className="btn btn-primary" disabled={!readiness.ready || busy || !!storageError} onClick={continueReview}>
             <ShieldCheck/> Continue to verified review
@@ -228,7 +229,7 @@ export function ExecutionPanel() {
         <strong>{matching ? "This payment may already have been sent" :
           unresolved.length === 1 ? "One wallet request needs checking" : unresolved.length + " wallet requests need checking"}</strong>
         <p>{matching ? "An earlier request has the same amount and recipient. " : ""}
-          Check wallet activity and the Testnet receipt before trying again. Unverified amounts are excluded from local spending.</p>
+          Check wallet activity and the {NETWORK_SHORT} receipt before trying again. Unverified amounts are excluded from local spending.</p>
         {(matching ? [matching] : unresolved.slice(0,3)).map(r => {
           const leg = singleSuiTransfer(r.proposal);
           return <button type="button" className="btn" key={r.id} onClick={() => open(r.id)}>

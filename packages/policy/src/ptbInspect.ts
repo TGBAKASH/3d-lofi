@@ -206,11 +206,11 @@ function checkIntent(report: PtbReport, expected: PaymentIntent | undefined, iss
   if (expected.decimals !== undefined && expected.decimals !== SUI_DECIMALS) {
     issue("DECIMALS", "One SUI must be represented by exactly 1,000,000,000 MIST.", "command:0");
   }
-  if (expected.network !== undefined && expected.network !== "testnet") {
-    issue("NETWORK", "The selected network must be Sui Testnet.");
+  if (expected.network !== undefined && expected.network !== "mainnet" && expected.network !== "testnet") {
+    issue("NETWORK", "The selected network must be Sui Mainnet or Testnet.");
   }
   if (expected.epoch !== undefined && (report.expiration?.kind !== "Epoch" || report.expiration.maxEpoch !== expected.epoch)) {
-    issue("EPOCH", "The transaction does not expire in the selected Testnet epoch.");
+    issue("EPOCH", "The transaction does not expire in the selected epoch.");
   }
 }
 

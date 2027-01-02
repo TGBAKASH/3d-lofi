@@ -13,6 +13,7 @@ import { phaseLabel, findingLabel } from "../world/reviewSignals";
 import { TransactionGraph } from "./TransactionGraph";
 import { Technical } from "./ByteInspector";
 import { sui, when } from "./RuleEditor";
+import { NETWORK_SHORT } from "../lib/sui";
 
 export const displayAmount=(i:Intent)=>formatAmount(i.amount,i.asset)+" "+i.asset;
 export const illustrative=(i:Intent)=>LAB_ADDRESSES.includes(i.sender)||LAB_ADDRESSES.includes(i.recipient);
@@ -41,7 +42,7 @@ export function Effects({fx,review:c}:{fx:PtbEffects;review:ReviewCase}){
   const simulated=fx.phase==="simulation";
   const sender=fx.balances.find(b=>b.address===c.intent.sender);
   const recipient=fx.balances.find(b=>b.address===c.intent.recipient);
-  const label=simulated?"Testnet simulation":"Checkpoint result";
+  const label=simulated?NETWORK_SHORT+" simulation":"Checkpoint result";
   return <section className="vf-panel stack" aria-label={label}>
     <div className="split-title"><h2>{label}</h2>
       <span className={"pill "+(fx.ok?"pill-allowed":"pill-blocked")}>{fx.ok?"Matched":fx.verified&&fx.status==="failed"?"Failed":fx.verified?"Diverged":"Unverified"}</span></div>
@@ -68,7 +69,7 @@ export function Effects({fx,review:c}:{fx:PtbEffects;review:ReviewCase}){
       <p>Computation {fx.gas.computationCost} + storage {fx.gas.storageCost} − rebate {fx.gas.storageRebate}. The nonrefundable storage fee of {fx.gas.nonRefundableStorageFee} is already reflected in that calculation.</p></details>}
     {fx.membership&&<details><summary>Checkpoint inclusion · {fx.membership.position+1} of {fx.membership.count}</summary>
       <div className="vf-address">
-        <p>The transaction and effects appear together in the separately read Testnet checkpoint. The client checked the raw summary and contents against their digests. It relies on the fullnode for validator certification.</p>
+        <p>The transaction and effects appear together in the separately read {NETWORK_SHORT} checkpoint. The client checked the raw summary and contents against their digests. It relies on the fullnode for validator certification.</p>
         <strong>Checkpoint digest</strong><CopyText text={fx.membership.checkpointDigest}/>
         <strong>Contents digest · v{fx.membership.version}</strong><CopyText text={fx.membership.contentsDigest}/>
         <strong>Effects digest</strong><CopyText text={fx.membership.effectsDigest}/>

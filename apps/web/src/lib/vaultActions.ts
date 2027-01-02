@@ -2,6 +2,7 @@ import { DAY, MAX_U64, normalizeSuiAddress, parseAmount } from "../../../../pack
 import type { decodeVault } from "./networkData.ts";
 import type { GrantList, VaultGrant } from "./vaultGrants.ts";
 import { sampleAddress } from "./addresses.ts";
+import { NETWORK_LABEL, NETWORK_SHORT } from "./networkConfig.ts";
 import { checkedAddress, parseCeilings, parseSui, sui } from "./vaultPolicy.ts";
 
 export type Vault = ReturnType<typeof decodeVault>;
@@ -80,14 +81,14 @@ export function isOwner(vault: Vault | null, wallet: string | null) {
 }
 
 export function unavailable(kind: ActionKind, ctx: ActionContext, now: number) {
-  if (!ctx.sender) return "Connect a Testnet wallet to prepare a vault action.";
+  if (!ctx.sender) return "Connect a " + NETWORK_SHORT + " wallet to prepare a vault action.";
   if (!ctx.account || normalizeSuiAddress(ctx.account) !== normalizeSuiAddress(ctx.sender)) {
-    return "Choose the connected account on Sui Testnet.";
+    return "Choose the connected account on " + NETWORK_LABEL + ".";
   }
   if (!recentCheck(ctx.walletCheckedAt, now) || ctx.walletSui === null || parseAmount(ctx.walletSui) === null) {
     return "Refresh your wallet balance before preparing an action.";
   }
-  if (BigInt(ctx.walletSui) <= 0n) return "The wallet needs Testnet SUI for network fees.";
+  if (BigInt(ctx.walletSui) <= 0n) return "The wallet needs " + NETWORK_SHORT + " SUI for network fees.";
   if (kind === "create") return "";
   const { vault, vaultId } = ctx;
   if (!vault || normalizeSuiAddress(vault.id) !== normalizeSuiAddress(vaultId) || !recentCheck(ctx.vaultCheckedAt, now)) {
@@ -108,7 +109,7 @@ function actionDetails(input: ActionInput, ctx: ActionContext): Action {
   const vault = ctx.vault!;
   if (kind === "deposit") {
     const amount = parseSui(input.amount, "The deposit");
-    if (BigInt(amount) >= BigInt(ctx.walletSui!)) throw new Error("Leave some Testnet SUI in your wallet for gas.");
+    if (BigInt(amount) >= BigInt(ctx.walletSui!)) throw new Error("Leave some " + NETWORK_SHORT + " SUI in your wallet for gas.");
     if (BigInt(amount) + BigInt(vault.balance) > MAX_U64) throw new Error("This deposit would exceed the vault’s balance limit.");
     return { kind, amount };
   }

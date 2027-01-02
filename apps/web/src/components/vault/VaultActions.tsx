@@ -8,7 +8,7 @@ import {
 } from "../../lib/chain";
 import { useNow } from "../../lib/rehearsal";
 import { ledgerCurrent, useCitadel } from "../../lib/store";
-import { ACTIVE_NETWORK, CITADEL_PACKAGE_ID, NETWORK_LABEL, dAppKit } from "../../lib/sui";
+import { ACTIVE_NETWORK, CITADEL_PACKAGE_ID, NETWORK_LABEL, NETWORK_SHORT, dAppKit } from "../../lib/sui";
 import {
   actionLabels, assertCurrent, describeAction, isAgentAction, isOwner, prepareAction,
   REVIEW_MS, unavailable, type ActionContext, type ActionInput, type ActionKind, type ActionReview,
@@ -31,7 +31,7 @@ const grantNotice = "The published package may grant broader rights than the loc
 async function freshReads({ balances, vault, grants }: Omit<Props, "now">, review: ActionReview) {
   let timer: number | undefined;
   const deadline = new Promise<never>((_, reject) => {
-    timer = window.setTimeout(() => reject(new Error("Testnet refresh timed out.")), 12_000);
+    timer = window.setTimeout(() => reject(new Error(NETWORK_SHORT + " refresh timed out.")), 12_000);
   });
   try {
     return await Promise.race([
@@ -74,7 +74,7 @@ function ReviewDialog({ review, busy, cancel, submit }: {
     onCancel={e => { e.preventDefault(); if (!busy) cancel(); }}>
     <div className="stack">
       <div className="split-title">
-        <span className="micro">Sui Testnet · simulation review</span>
+        <span className="micro">{NETWORK_LABEL} · simulation review</span>
         <button className="icon-button" disabled={busy} onClick={cancel} aria-label="Close review"><X/></button>
       </div>
       <h2 id="vault-review-title">{actionLabels[action.kind]}</h2>
@@ -106,11 +106,11 @@ function ReviewDialog({ review, busy, cancel, submit }: {
         </dd></div>
       </dl>}
       {(action.kind === "grant" || action.kind === "enable") && <p className="notice">{grantNotice}</p>}
-      <p>Simulate this Move call on Testnet. The rulebook does not authorize privileged calls. No signature will be requested and no changes will be submitted.</p>
+      <p>Simulate this Move call on {NETWORK_SHORT}. The rulebook does not authorize privileged calls. No signature will be requested and no changes will be submitted.</p>
       <label className="consent"><input type="checkbox" checked={ack} disabled={busy || !left} onChange={e => setAck(e.target.checked)}/>
-        I reviewed the account, action and its consequences on Sui Testnet.
+        I reviewed the account, action and its consequences on {NETWORK_LABEL}.
       </label>
-      {busy ? <Pending>Checking the request and simulating on Testnet</Pending> :
+      {busy ? <Pending>Checking the request and simulating on {NETWORK_SHORT}</Pending> :
         left ? <small>Review expires in {left}s</small> : <p className="alert-banner" role="alert">This review expired. Close it and prepare a new review.</p>}
       <div className="actions">
         <button className="btn btn-primary" disabled={!ack || busy || !left} onClick={() => submit(ack)}>
@@ -195,7 +195,7 @@ export function VaultActions({ vault, balances, grants, now }: Props) {
       })();
       if (mounted.current) setResult({ ...tx, kind });
     } catch {
-      setError(checked ? "The Testnet dry run could not be matched to the requested vault action. Nothing was submitted."
+      setError(checked ? "The " + NETWORK_SHORT + " dry run could not be matched to the requested vault action. Nothing was submitted."
         : "Could not confirm the current account, vault and review. Refresh the balances and review again. No wallet prompt was requested.");
     } finally {
       setBusy(false); setReview(null); open.current = false;
@@ -208,9 +208,9 @@ export function VaultActions({ vault, balances, grants, now }: Props) {
       <span className="pill">{owner ? "Owner" : walletAddress ? "Connected" : "Read only"}</span>
     </div>
     <div className="panel-body stack">
-      {!walletAddress ? <p className="muted">A Testnet wallet is required. Only the vault owner can change its limits, spending status or agent access.</p> :
+      {!walletAddress ? <p className="muted">A {NETWORK_SHORT} wallet is required. Only the vault owner can change its limits, spending status or agent access.</p> :
         <form className="stack" onSubmit={prepare}>
-          <p className="muted">Preview a privileged Move call using Testnet simulation. Only verified direct SUI payments have a signing route.</p>
+          <p className="muted">Preview a privileged Move call using {NETWORK_SHORT} simulation. Only verified direct SUI payments have a signing route.</p>
           <label className="field"><span>Choose an action</span>
             <select disabled={locked} value={selected ? kind : ""} onChange={e => {
               setSelected(!!e.target.value);

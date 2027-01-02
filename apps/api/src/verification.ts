@@ -126,10 +126,11 @@ function apiCase(c:StoredCase):ReviewCase {
   return value;
 }
 const deadline=()=>AbortSignal.timeout(14_000);
-const publicReason=(e:unknown)=> e instanceof ApiError && e.status<500 ? e.message :
-  "Testnet did not provide a complete response in time. No payment was requested.";
 type Options={ path:string; network:Network; chain?:"mainnet"|"testnet"; clock?:()=>number; team?:Mandate; providers?:ProviderOptions };
 export function openVerification({path,network,chain="mainnet",clock=Date.now,team,providers}:Options){
+  const chainLabel=chain==="mainnet"?"Mainnet":"Testnet";
+  const publicReason=(e:unknown)=> e instanceof ApiError && e.status<500 ? e.message :
+    "Sui "+chainLabel+" did not provide a complete response in time. No payment was requested.";
   const journal=openJournal(path,clock,team,chain);
   const {run}=journal;
   let lastRead:number|null=null,down=false;
@@ -212,7 +213,7 @@ export function openVerification({path,network,chain="mainnet",clock=Date.now,te
       const pre=assess(s,c);
       if(pre.ruling.failed.length) {
         Object.assign(c,pre);
-        s.change(c,"POLICY_CHECK","preflight","Preflight stopped before contacting Testnet.");
+        s.change(c,"POLICY_CHECK","preflight","Preflight stopped before contacting Sui "+chainLabel+".");
         failCase(s,c,pre.ruling.explanation,"policy");
         return;
       }
@@ -244,7 +245,7 @@ export function openVerification({path,network,chain="mainnet",clock=Date.now,te
           failCase(s,c,"A pending payment already needs this gas coin. Finish it first.","gas reservation");return;
         }
         c.hold="held";
-        s.change(c,"SIMULATING","reserve","Reserved the payment and its exact coin references. Running a checked Testnet simulation.");
+        s.change(c,"SIMULATING","reserve","Reserved the payment and its exact coin references. Running a checked "+chainLabel+" simulation.");
         return c.version;
       });
       if(!reserved)return;

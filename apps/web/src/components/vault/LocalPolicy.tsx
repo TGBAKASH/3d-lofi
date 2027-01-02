@@ -9,6 +9,7 @@ import { ActivityBreakdown } from "../ActivityBreakdown";
 import { localReview } from "../../lib/review";
 import { ledgerCurrent, useCitadel } from "../../lib/store";
 import { sampleAddress } from "../../lib/addresses";
+import { NETWORK_SHORT } from "../../lib/sui";
 import {
   addRecipient, editGuardian, guardianStatus, limitChanges, localLimits, recipientList, sui,
   type GuardianEdit, type Limits,
@@ -81,7 +82,7 @@ function LimitsPanel() {
       <ActivityBreakdown/>
       <form className="stack" onSubmit={e => {
         e.preventDefault();
-        if (changed) save(() => limitChanges(policy, edits), "Limits saved in this browser. The Testnet vault is unchanged.");
+        if (changed) save(() => limitChanges(policy, edits), "Limits saved in this browser. The " + NETWORK_SHORT + " vault is unchanged.");
       }}>
         <div className="local-limit-fields">
           {(Object.keys(labels) as (keyof Limits)[]).map(key =>
@@ -230,7 +231,7 @@ export function LocalPolicy() {
     <section className="panel">
       <div className="panel-head"><h2 id="local-guardians" tabIndex={-1}>Guardian permissions</h2></div>
       <div className="panel-body">
-        <p className="muted">Control who can propose transfers here. Each guardian can have a lower SUI cap. These settings grant no Testnet permissions.</p>
+        <p className="muted">Control who can propose transfers here. Each guardian can have a lower SUI cap. These settings grant no {NETWORK_SHORT} permissions.</p>
         {AGENT_IDS.map(id => <GuardianRow key={id} id={id} now={now} grant={policy.agents.find(g => g.agentId === id)}/>)}
       </div>
     </section>

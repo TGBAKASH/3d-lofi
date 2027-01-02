@@ -142,7 +142,7 @@ test("saved simulations remain illustrative, historical or unavailable as record
   assert.equal(dryRunSource(a), "Illustrative example · passed");
   b.kind = "proposal";
   b.proposal.simulation = { status: "failed", messages: ["Insufficient gas"], gasUsed: "-58" };
-  assert.equal(dryRunSource(b), "Saved Testnet simulation · failed");
+  assert.equal(dryRunSource(b), "Saved Mainnet simulation · failed");
   const checks = compareReviews(a, b).checks;
   assert.ok(checks.every(r => r.changed));
   assert.equal(checks.find(r => r.label.includes("fee"))?.a, "0");

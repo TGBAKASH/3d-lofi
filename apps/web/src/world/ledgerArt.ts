@@ -5,6 +5,7 @@ import type { EvidenceRecord } from "../lib/ledger.ts";
 import type { Side } from "./leaf";
 import type { WorldReview } from "../lib/store";
 import { phaseLabel } from "./reviewSignals.ts";
+import { NETWORK_LABEL, NETWORK_SHORT } from "../lib/networkConfig.ts";
 
 export type BookView = ReturnType<typeof ledgerPosition> & { verified?: WorldReview };
 const width = 620, height = 766;
@@ -21,8 +22,9 @@ const stamps = {
 export function recordStamp(record: Pick<EvidenceRecord,"kind"|"walletFailed"|"nodeRead"|"decision">) {
   if (record.kind === "handoff" || record.kind === "execution") {
     const node = record.nodeRead?.status;
-    if (node === "failed") return ["Failed","#a3382c","TESTNET LOOKUP"] as const;
-    if (node === "success") return ["Success","#12665b","TESTNET LOOKUP"] as const;
+    const lookup = NETWORK_SHORT.toUpperCase() + " LOOKUP";
+    if (node === "failed") return ["Failed","#a3382c",lookup] as const;
+    if (node === "success") return ["Success","#12665b",lookup] as const;
     if (record.kind === "execution") return ["Success","#12665b","WALLET RECORD"] as const;
     return record.walletFailed ? ["Failed","#a3382c","WALLET REPORT"] as const
       : ["Unknown","#844914","CHECK OUTCOME"] as const;
@@ -91,7 +93,7 @@ export function pageTexture(view: BookView, side: Side): Texture {
     g.save(); g.translate(x,cy); g.rotate(.7854); g.fillRect(-8,-8,16,16); g.restore();
   };
   const {record,events,index,count,missing,filtered,unavailable} = view;
-  const source = events ? "SUI TESTNET" : unavailable ? "THIS TAB" : filtered ? "FILTERED VIEW" : "THIS BROWSER";
+  const source = events ? NETWORK_LABEL.toUpperCase() : unavailable ? "THIS TAB" : filtered ? "FILTERED VIEW" : "THIS BROWSER";
   const number = record ? String(index+1).padStart(2,"0") + " / " + String(count).padStart(2,"0") : null;
   const v = view.verified;
   if (v && side===-1) {
@@ -103,7 +105,7 @@ export function pageTexture(view: BookView, side: Side): Texture {
     line(648);
     text("REVISION  "+v.version,692,32,ink,"monospace");
   } else if (v) {
-    text("SUI TESTNET",95,36,sepia,"monospace");
+    text(NETWORK_LABEL.toUpperCase(),95,36,sepia,"monospace");
     line(145);
     text("REQUESTED",210,30,sepia,"monospace");
     text(v.amount??"Unknown",292,65);

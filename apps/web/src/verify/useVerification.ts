@@ -12,7 +12,7 @@ import { ledgerCurrent, useCitadel } from "../lib/store";
 import { verifiedScene } from "../lib/verifiedScene";
 import { unresolvedRequest } from "../lib/ledger";
 import { singleSuiTransfer } from "../lib/review";
-import { ACTIVE_NETWORK, NETWORK_LABEL, dAppKit } from "../lib/sui";
+import { ACTIVE_NETWORK, NETWORK_LABEL, NETWORK_SHORT, dAppKit } from "../lib/sui";
 import { withWallet } from "../lib/walletAction";
 import { clearSeed, lastSelection, proposedReview, rememberSelection } from "../lib/reviewLink";
 
@@ -208,7 +208,7 @@ export function useVerification(){
         throw new ReviewError("The signature check did not complete. No submission was requested.");
       signed.current={id:c.id,digest,signature:result.signature};
       set(checked);
-    }),"Rechecking Testnet, policy and reservations");
+    }),"Rechecking "+NETWORK_SHORT+", policy and reservations");
   }
   async function submit(c:ReviewCase){
     return guard(async()=>withWallet(async()=>{
@@ -217,7 +217,7 @@ export function useVerification(){
           seen.current?.selected!==c)throw new ReviewError("The in-memory signature is unavailable or expired. Check the digest without resubmitting.");
       account(c);signed.current=null;
       set(await call({action:"submit",id:c.id,version:c.version,digest:proof.digest,signature:proof.signature,confirm:true}));
-    }),"Submitting once and checking the Testnet checkpoint");
+    }),"Submitting once and checking the "+NETWORK_SHORT+" checkpoint");
   }
   const selected=view?.selected;
   const expired=!!selected && !terminal(selected.phase) && clock>=selected.expiresAt;

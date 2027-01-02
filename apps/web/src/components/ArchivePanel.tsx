@@ -16,6 +16,7 @@ import { recordKind as kinds } from "../lib/archiveView";
 import { useStation, useArchiveResults, clearSearch } from "../lib/station";
 import { useActivityAhead } from "../lib/rehearsal";
 import { TestnetReceipt } from "./TestnetReceipt";
+import { NETWORK_LABEL, NETWORK_SHORT } from "../lib/sui";
 
 const filters = {
   all: "All", tribunal: "Reviews", proposal: "Simulations", execution: "Transfers", handoff: "Wallet requests", blocked: "Blocked",
@@ -31,9 +32,9 @@ function ChainEvents() {
     <div className="split-title"><strong>Latest package events</strong>
       <button className="btn btn-sm" disabled={events.isFetching} onClick={() => void events.refetch()}><RefreshCw/> Refresh</button>
     </div>
-    <p className="muted">Up to 25 events across the Citadel package on Sui Testnet. Direct wallet transfers are separate.</p>
-    {events.isFetching && <Pending>Reading Testnet events</Pending>}
-    {events.isError && <p className="alert-banner" role="alert">The Testnet event feed is unavailable. Retry to get a current list.</p>}
+    <p className="muted">Up to 25 events across the Citadel package on {NETWORK_LABEL}. Direct wallet transfers are separate.</p>
+    {events.isFetching && <Pending>Reading {NETWORK_SHORT} events</Pending>}
+    {events.isError && <p className="alert-banner" role="alert">The {NETWORK_SHORT} event feed is unavailable. Retry to get a current list.</p>}
     {!events.isError && events.data && <>
       <span className="micro">Last read · {new Date(events.dataUpdatedAt).toLocaleString()}</span>
       {!events.data.length && <p className="notice">The indexer returned no package events.</p>}
@@ -149,10 +150,10 @@ function RecordDetail({ record }: { record: EvidenceRecord }) {
     {record.kind === "attack" && <p className="notice">Local policy example. Payments, activity and simulation values here are illustrative.</p>}
     {record.kind === "tribunal" && !proposal.simulation && <p className="notice">Local policy result at the time of review. No network simulation.</p>}
     {record.kind === "proposal" && <p className="notice">A saved simulation cannot authorize a payment. A fresh check is required before wallet review.</p>}
-    {record.kind === "execution" && !record.nodeRead && <p className="notice">Historical wallet response stored in this browser. Check the digest on Sui Testnet for independent confirmation.</p>}
+    {record.kind === "execution" && !record.nodeRead && <p className="notice">Historical wallet response stored in this browser. Check the digest on {NETWORK_LABEL} for independent confirmation.</p>}
     <IntentComparison proposal={proposal} full/>
     {record.txDigest && <div className="stack">
-      <span className="micro">Testnet digest</span><CopyText text={record.txDigest}/>
+      <span className="micro">{NETWORK_SHORT} digest</span><CopyText text={record.txDigest}/>
       {record.txDigest.length <= 44 && isValidTransactionDigest(record.txDigest) ?
         <a href={explorerTxUrl(record.txDigest)} target="_blank" rel="noreferrer">Inspect on Suiscan ↗</a> :
         <small>This saved digest could not be verified.</small>}

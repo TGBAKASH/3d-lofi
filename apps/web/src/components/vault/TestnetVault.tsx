@@ -4,7 +4,7 @@ import { normalizeSuiAddress } from "../../../../../packages/policy/src/index.ts
 import { explorerObjectUrl, useChainBalances, useVaultGrants, useVaultState } from "../../lib/chain";
 import { useNow } from "../../lib/rehearsal";
 import { ledgerCurrent, useCitadel } from "../../lib/store";
-import { CITADEL_PACKAGE_ID, DEFAULT_VAULT_ID, NETWORK_LABEL } from "../../lib/sui";
+import { CITADEL_PACKAGE_ID, DEFAULT_VAULT_ID, NETWORK_LABEL, NETWORK_SHORT } from "../../lib/sui";
 import { isOwner, observedAge, recentCheck, vaultWindow, type Vault } from "../../lib/vaultActions";
 import { checkedAddress, sui } from "../../lib/vaultPolicy";
 import { Address, Pending } from "../ui";
@@ -66,9 +66,9 @@ function AgentGrants({ read, now }: { read: ReturnType<typeof useVaultGrants>; n
       </button>
     </div>
     <div className="panel-body stack">
-      {read.loading ? <Pending>Checking Testnet grants</Pending> :
+      {read.loading ? <Pending>Checking {NETWORK_SHORT} grants</Pending> :
         read.error ? <p className="alert-banner" role="alert">{read.error}</p> :
-        !entries ? <p className="muted">See which addresses have spending access on this Testnet vault. Local guardian permissions are separate.</p> : <>
+        !entries ? <p className="muted">See which addresses have spending access on this {NETWORK_SHORT} vault. Local guardian permissions are separate.</p> : <>
           <div className="split-title">
             <strong role="status">{entries.length === 0 ? "No agent grants found" :
               entries.filter(g => g.enabled).length + " enabled · " + entries.length + " total"}</strong>

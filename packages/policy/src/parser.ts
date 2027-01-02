@@ -22,6 +22,13 @@ export interface ParsedInstruction {
   advisoryOnlySwap: boolean;
 }
 
+export const VERIFIED_MAINNET_DEEPBOOK = {
+  poolId: "0xe05dafb5133bcffb8d59f4e12465dc0e9faeaa05e3e342a08fe135800e3e4407",
+  packageId: "0x2c8d603bc51326b8c13cef9dd07031a408a48dddb541963357661df5d3204809",
+  usdcType:
+    "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC",
+};
+
 export const VERIFIED_TESTNET_DEEPBOOK = {
   poolId: "0x1c19362ca52b8ffd7a33cee805a67d40f31e6ba303753fd3a4cfdfacea7163a5",
   packageId: "0xfb28c4cbc6865bd1c897d26aecbe1f8792d1509a20ffec692c800660cbec6982",

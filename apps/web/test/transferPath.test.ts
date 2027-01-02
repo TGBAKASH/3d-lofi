@@ -84,8 +84,8 @@ test("saved results require the same unique id and digest, and a pending request
   assert.equal(outcomeStage({...outcome,result:{status:"failed",sender:"",digest:"target"}},[]),"walletFailed");
   assert.deepEqual(recordStamp(record),["Unknown","#844914","CHECK OUTCOME"]);
   assert.deepEqual(recordStamp({...record,walletFailed:true}),["Failed","#a3382c","WALLET REPORT"]);
-  assert.deepEqual(recordStamp(failure),["Failed","#a3382c","TESTNET LOOKUP"]);
-  assert.deepEqual(recordStamp(success),["Success","#12665b","TESTNET LOOKUP"]);
+  assert.deepEqual(recordStamp(failure),["Failed","#a3382c","MAINNET LOOKUP"]);
+  assert.deepEqual(recordStamp(success),["Success","#12665b","MAINNET LOOKUP"]);
   assert.deepEqual(recordStamp({...success,nodeRead:undefined}),["Success","#12665b","WALLET RECORD"]);
   assert.equal(recordStamp({...record,kind:"tribunal"})[2],"NO TRANSFER");
 });

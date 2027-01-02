@@ -13,6 +13,7 @@ import { applyWalletReport, reconcileReceipt } from "./receiptHistory.ts";
 import type { NodeReceipt, WalletReport } from "./transferReceipt.ts";
 import type { ExampleResult } from "./examples.ts";
 import { CITADEL_PACKAGE_ID, DEFAULT_VAULT_ID } from "./sui";
+import { NETWORK_LABEL, NETWORK_SHORT } from "./networkConfig.ts";
 import { offline, type ApiStatus } from "./api.ts";
 
 export type WorldMode = "citadel" | "ops";
@@ -195,8 +196,8 @@ export const useCitadel = create<CitadelState>()((set, get) => ({
   },
   recordExecution: (proposal, decision, digest) => {
     const record = makeEvidence({
-      kind: "execution", title: "Wallet transfer · Sui Testnet",
-      summary: "The connected wallet returned successful Testnet effects.", proposal, decision, txDigest: digest,
+      kind: "execution", title: "Wallet transfer · " + NETWORK_LABEL,
+      summary: "The connected wallet returned successful " + NETWORK_SHORT + " effects.", proposal, decision, txDigest: digest,
     });
     set(s => recordSpend(s, record));
     const state = get();

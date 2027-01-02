@@ -34,7 +34,7 @@ export function evidenceId(value: unknown): string {
 }
 
 /** A submitted record is a client report. It cannot create an authoritative chain receipt. */
-export function evidence(value: unknown): StoredEvidence {
+export function evidence(value: unknown, network: "mainnet" | "testnet" = "mainnet"): StoredEvidence {
   const body = input.object(value, "evidence");
   const { proposal, decision } = input.review(body);
   const kind = body.kind === undefined ? "tribunal" : input.oneOf(body.kind, KINDS, "evidence kind");
@@ -47,7 +47,7 @@ export function evidence(value: unknown): StoredEvidence {
     createdAt: input.optional(body.createdAt, input.timestamp) ?? decision.evaluatedAt,
     title: input.text(body.title, "evidence title", 180),
     summary: input.optional(body.summary, (v) => input.text(v, "evidence summary", 600, true)) ?? "",
-    txDigest, explorerUrl: txDigest ? "https://suiscan.xyz/testnet/tx/" + txDigest : undefined,
+    txDigest, explorerUrl: txDigest ? "https://suiscan.xyz/" + network + "/tx/" + txDigest : undefined,
     onChainVault: input.optional(body.onChainVault, input.address), source: "api",
   };
   if (Buffer.byteLength(JSON.stringify(record)) > MAX_RECORD_BYTES) {

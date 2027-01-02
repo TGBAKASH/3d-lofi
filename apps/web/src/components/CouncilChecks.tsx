@@ -1,6 +1,7 @@
 import { Check, CircleAlert, Minus, X } from "lucide-react";
 import type { AgentId, PolicyDecision, RuleResult } from "../../../../packages/policy/src/index.ts";
 import { councilChecks, statusName, topics } from "../world/council";
+import { NETWORK_SHORT } from "../lib/sui";
 import "./council.css";
 
 const marks = {pass:Check, warn:CircleAlert, fail:X, skip:Minus};
@@ -23,7 +24,7 @@ export function CouncilChecks({agent,decision}: {agent:AgentId; decision:PolicyD
           <strong>{rule.title}</strong>
           <span className="check-status">{statusName[rule.status]}</span>
           <p>{rule.id === "SIMULATION" && rule.status === "warn"
-            ? "This local review has no Testnet result. Wallet review requires a fresh simulation."
+            ? "This local review has no " + NETWORK_SHORT + " result. Wallet review requires a fresh simulation."
             : rule.detail}</p>
         </div>
       </li>)}

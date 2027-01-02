@@ -3,6 +3,7 @@ import { REVIEW_LIFETIME_MS } from "../lib/review.ts";
 import type { EvidenceRecord } from "../lib/ledger.ts";
 import type { WorldReview } from "../lib/store.ts";
 import type { WalletReport } from "../lib/transferReceipt.ts";
+import { NETWORK_SHORT } from "../lib/networkConfig.ts";
 
 // A presentation of the current panel only. A step never grants permission
 // to run a simulation, acknowledge an amount, or open a wallet.
@@ -43,10 +44,10 @@ export function outcomeStage({recordId,result}: {recordId:string; result:WalletR
 }
 
 const idleRun: TransferStep = {
-  tone:"idle", label:"On hold", detail:"A single SUI payment must first pass local review. A dry run only estimates effects on Testnet.",
+  tone:"idle", label:"On hold", detail:"A single SUI payment must first pass local review. A dry run only estimates effects on " + NETWORK_SHORT + ".",
 };
 const locked: TransferStep = {
-  tone:"idle", label:"Locked", detail:"Only a fresh, matching Testnet simulation can open the way to wallet review.",
+  tone:"idle", label:"Locked", detail:"Only a fresh, matching " + NETWORK_SHORT + " simulation can open the way to wallet review.",
 };
 const sampleOnly: TransferStep = {
   tone:"idle", label:"Restricted", detail:"Signing is disabled for reserved test addresses.",
@@ -103,19 +104,19 @@ export function transferReading({ stage, approval, sample, blockedBy }: {
         : "Local review stopped this payment. Inspect the failed checks in Tribunal.",
     });
     case "offline": return run("Wallet disconnected", {
-      tone:"idle", label:"Waiting", detail:"A Testnet account supplies the sender and gas for a dry run. Connecting does not submit a payment.",
+      tone:"idle", label:"Waiting", detail:"A " + NETWORK_SHORT + " account supplies the sender and gas for a dry run. Connecting does not submit a payment.",
     });
     case "local": return run("Review recipient", {
       tone:"notice", label:"On hold", detail:"Check the sender and recipient below. A dry run needs two distinct, valid accounts.",
     });
     case "waiting": return run("Simulation required", {
-      tone:"pending", label:"Required", detail:"Use the Testnet simulation below to estimate the recipient amount, wallet balance change and fee.",
+      tone:"pending", label:"Required", detail:"Use the " + NETWORK_SHORT + " simulation below to estimate the recipient amount, wallet balance change and fee.",
     });
     case "simulating": return run("Simulating", {
-      tone:"pending", label:"Running", detail:"Waiting for Testnet to return the effects of this exact payment. No signature is required.",
+      tone:"pending", label:"Running", detail:"Waiting for " + NETWORK_SHORT + " to return the effects of this exact payment. No signature is required.",
     });
     case "failed": return run("Check simulation", {
-      tone:"failed", label:"Check", detail:"Citadel could not verify a successful dry run for this payment. Check the Testnet response below.",
+      tone:"failed", label:"Check", detail:"Citadel could not verify a successful dry run for this payment. Check the " + NETWORK_SHORT + " response below.",
     });
     case "expired": return run("Simulate again", {
       tone:"notice", label:"Expired", detail:"The earlier estimate is out of date. A fresh dry run is required for wallet review.",
@@ -131,16 +132,16 @@ export function transferReading({ stage, approval, sample, blockedBy }: {
       tone:"pending", label:"Pending", detail:"A wallet request is outstanding. Wait for its result before taking further action.",
     });
     case "confirmed": return reported("Wallet reported success", {
-      tone:"passed", label:"Success", detail:"The wallet returned matching success effects on Testnet. Use the reported digest below to verify the transaction.",
+      tone:"passed", label:"Success", detail:"The wallet returned matching success effects on " + NETWORK_SHORT + ". Use the reported digest below to verify the transaction.",
     });
     case "walletFailed": return reported("Wallet reported failure", {
-      tone:"failed", label:"Failed", detail:"The wallet reported failed effects on Testnet. Gas may still have been charged.",
+      tone:"failed", label:"Failed", detail:"The wallet reported failed effects on " + NETWORK_SHORT + ". Gas may still have been charged.",
     });
-    case "nodeSuccess": return reported("Saved Testnet success", {
-      tone:"passed", label:"Testnet OK", detail:"The saved Testnet lookup matched this payment. Open the receipt to inspect the recorded time and checkpoint.",
+    case "nodeSuccess": return reported("Saved " + NETWORK_SHORT + " success", {
+      tone:"passed", label:NETWORK_SHORT + " OK", detail:"The saved " + NETWORK_SHORT + " lookup matched this payment. Open the receipt to inspect the recorded time and checkpoint.",
     });
-    case "nodeFailed": return reported("Saved Testnet failure", {
-      tone:"failed", label:"Failed", detail:"The saved Testnet lookup found a failed transaction. Only gas changed. Open the receipt for details.",
+    case "nodeFailed": return reported("Saved " + NETWORK_SHORT + " failure", {
+      tone:"failed", label:"Failed", detail:"The saved " + NETWORK_SHORT + " lookup found a failed transaction. Only gas changed. Open the receipt for details.",
     });
     case "unresolved": return reported("Outcome unknown", {
       tone:"notice", label:"Unknown", detail:"The payment may have gone through. Check wallet activity before making another attempt.",

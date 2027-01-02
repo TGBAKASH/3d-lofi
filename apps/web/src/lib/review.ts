@@ -4,6 +4,7 @@ import {
   type SimulationResult, type TransferDraft, type TransferLeg,
 } from "../../../../packages/policy/src/index.ts";
 import { sampleAddress } from "./addresses.ts";
+import { ACTIVE_CHAIN_ID, NETWORK_LABEL, NETWORK_SHORT } from "./networkConfig.ts";
 import { matchesTransfer, type ReviewedTransfer } from "./transferReceipt.ts";
 
 export type ReviewContext = Pick<PolicyContext, "policy" | "spendHistory" | "replayLog">;
@@ -80,7 +81,7 @@ export function transferDraft(proposal: Proposal): TransferDraft | null {
 /** Exact equality is intentional. An extra property may invalidate a check safely. */
 export function reviewBinding(ctx: ReviewContext, proposal: Proposal, sender: string) {
   return JSON.stringify([
-    "sui:testnet", normalizeSuiAddress(sender), proposal.id, proposal.nonce, proposal.agentId,
+    ACTIVE_CHAIN_ID, normalizeSuiAddress(sender), proposal.id, proposal.nonce, proposal.agentId,
     proposal.vaultId, proposal.intent, proposal.declared, ctx.policy, ctx.spendHistory, ctx.replayLog,
   ]);
 }
@@ -113,12 +114,12 @@ export function walletReadiness({
   if (!leg) return { ...pending, reason: "Only a single matching SUI transfer can be sent to the wallet." };
   if (!isExecutable(local)) return { ...pending, reason: "Resolve the local policy checks before simulating." };
   if (!sender || !isValidSuiAddress(sender) || normalizeSuiAddress(sender) === normalizeSuiAddress("0x0")) {
-    return { ...pending, reason: "Connect a Sui Testnet wallet to simulate this transfer." };
+    return { ...pending, reason: "Connect a " + NETWORK_LABEL + " wallet to simulate this transfer." };
   }
   if (leg.to === normalizeSuiAddress("0x0")) return { ...pending, reason: "Choose a recipient other than the zero address." };
   if (normalizeSuiAddress(sender) === leg.to) return { ...pending, reason: "Choose a recipient other than the sending account." };
   const params = { sender: normalizeSuiAddress(sender), recipient: leg.to, amount: leg.amount };
-  if (!check) return { ...pending, params, reason: "Run a Testnet simulation before wallet review." };
+  if (!check) return { ...pending, params, reason: "Run a " + NETWORK_SHORT + " simulation before wallet review." };
   if (check.binding !== reviewBinding(ctx, proposal, sender)) {
     return { ...pending, params, reason: "The request, account or local rules changed. Simulate again." };
   }
@@ -132,7 +133,7 @@ export function walletReadiness({
   const assessed = { ...pending, params, fresh: true, decision, proposal: reviewed };
   if (!isExecutable(decision) || check.detail.status !== "success" ||
       !matchesTransfer(check.transaction, params, check.detail.gasUsed)) {
-    return { ...assessed, reason: "A successful Testnet simulation is required." };
+    return { ...assessed, reason: "A successful " + NETWORK_SHORT + " simulation is required." };
   }
   if (sampleAddress(leg.to)) return { ...assessed, reason: "This example stops after simulation. Use your own approved recipient for wallet review." };
   if (decision.requiresHumanApproval && !acknowledged) {

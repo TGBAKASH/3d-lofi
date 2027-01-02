@@ -2,6 +2,7 @@ import { bcs, compareBcsBytes } from "@mysten/sui/bcs";
 import { TransactionDataBuilder } from "@mysten/sui/transactions";
 import { isValidSuiAddress, MAX_U64, normalizeSuiAddress } from "../../../../packages/policy/src/index.ts";
 import { describeSimulation, netGas, suiChanges, type Change, type Gas } from "./networkData.ts";
+import { NETWORK_SHORT } from "./networkConfig.ts";
 import type { SimDetail, TransferParams } from "./review.ts";
 
 /** Only these fields are needed from the gRPC and Wallet Standard responses.
@@ -94,7 +95,7 @@ export function checkSimulation(params: TransferParams, bytes: Uint8Array,
   const expected = directPayment(params, bytes);
   const observation = expected && matchResponse(expected, bytes, response, true);
   if (!expected || !observation) return { detail: {
-    status: "unsupported", messages: ["Could not match the Testnet response to the exact transfer. No wallet prompt opened."],
+    status: "unsupported", messages: ["Could not match the " + NETWORK_SHORT + " response to the exact transfer. No wallet prompt opened."],
   } };
   const detail = describeSimulation(params, { ...observation, gasPaymentMocked: response.gasPaymentMocked });
   if (detail.status !== "success" || detail.gasUsed === undefined) return { detail };

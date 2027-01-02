@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import {
   advisoryPreview, createDefaultPolicy, evaluatePolicy, isValidSuiAddress, normalizeSuiAddress,
-  parseInstruction, VERIFIED_TESTNET_DEEPBOOK,
+  parseInstruction, VERIFIED_MAINNET_DEEPBOOK, VERIFIED_TESTNET_DEEPBOOK,
 } from "../../../packages/policy/src/index.ts";
 import { getAiStatus, requestAdvisory } from "./aiProvider.ts";
 import { createArchive, evidence, evidenceId } from "./archiveStore.ts";
@@ -65,7 +65,7 @@ export function createCitadelServer(options: Partial<ProviderOptions> & {
 
   async function publishReceipt(body: Record<string, unknown>) {
     if (body.confirmPublish !== true) throw new ApiError(403, "Explicit confirmation is required to publish a public receipt.");
-    const selected = input.optional(body.payload, evidence);
+    const selected = input.optional(body.payload, (v) => evidence(v, activeNetwork));
     const id = input.optional(body.evidenceId, evidenceId) ?? selected?.id;
     if (!id) throw new ApiError(400, "Provide evidenceId or an evidence record.");
     if (selected && id !== selected.id) throw new ApiError(409, "Evidence id and payload do not match.");
@@ -146,7 +146,7 @@ export function createCitadelServer(options: Partial<ProviderOptions> & {
     if (path === "/api/health") {
       return sendJson(res, 200, {
         ok: true, service: "lofi-citadel-api", network: activeNetwork, packageId, vaultId,
-        ai: getAiStatus(env), deepbook: VERIFIED_TESTNET_DEEPBOOK,
+        ai: getAiStatus(env), deepbook: activeNetwork === "mainnet" ? VERIFIED_MAINNET_DEEPBOOK : VERIFIED_TESTNET_DEEPBOOK,
         walrus: {
           publisher: publisher ? new URL(publisher).origin : "",
           aggregator: aggregator ? new URL(aggregator).origin : "",
@@ -173,7 +173,7 @@ export function createCitadelServer(options: Partial<ProviderOptions> & {
 
     const body = await readBody(req);
     if (path === "/api/evidence") {
-      const { record, created } = archive.save(evidence(body));
+      const { record, created } = archive.save(evidence(body, activeNetwork));
       return sendJson(res, created ? 201 : 200, { record });
     }
     if (path === "/api/propose") {

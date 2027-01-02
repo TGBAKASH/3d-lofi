@@ -1,10 +1,8 @@
 ﻿import { createDAppKit } from "@mysten/dapp-kit-react";
 import { SuiGrpcClient } from "@mysten/sui/grpc";
+import { ACTIVE_CHAIN_ID, ACTIVE_NETWORK, NETWORK_LABEL, NETWORK_SHORT } from "./networkConfig.ts";
 
-export const ACTIVE_NETWORK: "mainnet" | "testnet" =
-  import.meta.env.VITE_CITADEL_NETWORK === "testnet" ? "testnet" : "mainnet";
-
-export const NETWORK_LABEL = ACTIVE_NETWORK === "mainnet" ? "Sui Mainnet" : "Sui Testnet";
+export { ACTIVE_CHAIN_ID, ACTIVE_NETWORK, NETWORK_LABEL, NETWORK_SHORT };
 
 export const ACTIVE_FULLNODE =
   ACTIVE_NETWORK === "mainnet"

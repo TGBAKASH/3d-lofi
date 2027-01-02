@@ -4,6 +4,7 @@ import { sampleAddress } from "./addresses.ts";
 import { recordSpend, retainEvidence, type EvidenceRecord, type Ledger } from "./ledger.ts";
 import { singleSuiTransfer } from "./review.ts";
 import { observedHere, type NodeReceipt, type ReceiptTarget, type WalletReport } from "./transferReceipt.ts";
+import { NETWORK_LABEL, NETWORK_SHORT } from "./networkConfig.ts";
 
 export function receiptTarget(record: EvidenceRecord): ReceiptTarget | undefined {
   const digest = record.kind === "execution" ? record.txDigest :
@@ -45,8 +46,8 @@ export function applyWalletReport(state: Ledger, original: EvidenceRecord, resul
   const { id, proposal, decision } = original;
   return recordSpend({ ...state, evidence: state.evidence.filter(e => e !== pending) }, {
     id, proposal, decision, kind: "execution", createdAt: now, txDigest: digest,
-    title: "Wallet transfer · Sui Testnet",
-    summary: "The connected wallet returned successful Testnet effects.",
+    title: "Wallet transfer · " + NETWORK_LABEL,
+    summary: "The connected wallet returned successful " + NETWORK_SHORT + " effects.",
   });
 }
 
@@ -55,7 +56,7 @@ export function applyWalletReport(state: Ledger, original: EvidenceRecord, resul
 export function reconciliationIssue(state: Ledger, record: EvidenceRecord, read: NodeReceipt, now: number) {
   if (!observedHere(read) || !state.evidence.includes(record) ||
       state.evidence.filter(e => e.id === record.id).length !== 1) {
-    return "The selected record changed. Reopen it and check Testnet again.";
+    return "The selected record changed. Reopen it and check " + NETWORK_SHORT + " again.";
   }
   if (record.kind !== "handoff" || record.nodeRead || alreadyCounted(state, read.digest)) {
     return "This result is already recorded. No change to spending is needed.";
@@ -68,10 +69,10 @@ export function reconciliationIssue(state: Ledger, record: EvidenceRecord, read:
   }
   if (!Number.isSafeInteger(now) || read.timestampMs > now || record.createdAt > now ||
       read.timestampMs < Math.max(record.decision.evaluatedAt, record.proposal.createdAt)) {
-    return "The Testnet time and local review clock disagree. Check the device time before saving.";
+    return "The " + NETWORK_SHORT + " time and local review clock disagree. Check the device time before saving.";
   }
   if (record.walletFailed && read.status === "success") {
-    return "The wallet and Testnet disagree. Check the digest in your wallet before making another payment.";
+    return "The wallet and " + NETWORK_SHORT + " disagree. Check the digest in your wallet before making another payment.";
   }
 }
 
@@ -80,15 +81,15 @@ export function reconcileReceipt(state: Ledger, record: EvidenceRecord, read: No
   const { status, checkpoint, timestampMs, fee } = read;
   const nodeRead = { status, checkpoint, timestampMs, fee, checkedAt: now };
   if (status === "failed") return replace(state, record, {
-    ...record, nodeRead, title: "Failed transfer · Sui Testnet",
-    summary: "Testnet reported a failed transfer with a gas-only change. No payment was counted.",
+    ...record, nodeRead, title: "Failed transfer · " + NETWORK_LABEL,
+    summary: NETWORK_SHORT + " reported a failed transfer with a gas-only change. No payment was counted.",
   });
   // Delayed lookups must not extend the window for an old transaction.
   // Its activity time is the checkpoint time. checkedAt is when we saved it.
   const { id, proposal, decision } = record;
   return recordSpend({ ...state, evidence: state.evidence.filter(e => e !== record) }, {
     id, proposal, decision, nodeRead, txDigest: read.digest, kind: "execution", createdAt: timestampMs,
-    title: "Recovered transfer · Sui Testnet",
-    summary: "The Testnet transaction matched this request. Local spending uses the Testnet time and excludes gas.",
+    title: "Recovered transfer · " + NETWORK_LABEL,
+    summary: "The " + NETWORK_SHORT + " transaction matched this request. Local spending uses the " + NETWORK_SHORT + " time and excludes gas.",
   });
 }

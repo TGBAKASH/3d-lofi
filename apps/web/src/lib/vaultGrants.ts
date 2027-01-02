@@ -2,6 +2,7 @@ import { bcs } from "@mysten/sui/bcs";
 import type { SuiClientTypes } from "@mysten/sui/client";
 import { normalizeStructTag } from "@mysten/sui/utils";
 import { isValidSuiAddress, normalizeSuiAddress } from "../../../../packages/policy/src/index.ts";
+import { NETWORK_SHORT } from "./networkConfig.ts";
 
 // Move field order for a citadel::AgentGrant stored under an address key.
 // The daily cap is recorded but not enforced in the local Move revision.
@@ -58,5 +59,5 @@ export async function readGrantList(
     cursors.add(next);
     cursor = next;
   }
-  throw new Error("Incomplete Testnet grant list.");
+  throw new Error("Incomplete " + NETWORK_SHORT + " grant list.");
 }

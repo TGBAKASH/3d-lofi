@@ -3,6 +3,7 @@ import { isValidTransactionDigest, normalizeStructTag } from "@mysten/sui/utils"
 import { isValidSuiAddress, MAX_U64, normalizeSuiAddress } from "../../../../packages/policy/src/index.ts";
 import type { SimDetail, TransferParams } from "./review.ts";
 import { isRecord } from "./ledger.ts";
+import { NETWORK_SHORT } from "./networkConfig.ts";
 
 // Layout of the public citadel::citadel::Vault, in Move field order.
 // UID, ID and Balance<SUI> each wrap one BCS value.
@@ -36,14 +37,14 @@ export interface CitadelOnChainEvent {
 export function readEvents(body: unknown, packageId: string): CitadelOnChainEvent[] {
   if (!isRecord(body) || (body.errors && (!Array.isArray(body.errors) || body.errors.length > 0)) ||
       !isRecord(body.data) || !isRecord(body.data.events) || !Array.isArray(body.data.events.nodes)) {
-    throw new Error("The Testnet indexer did not return a complete event list.");
+    throw new Error("The " + NETWORK_SHORT + " indexer did not return a complete event list.");
   }
   return body.data.events.nodes.map((event: unknown) => {
     if (!isRecord(event) || !isRecord(event.transaction) || !isRecord(event.contents) || !isRecord(event.contents.type) ||
         typeof event.contents.type.repr !== "string" || !event.contents.type.repr.startsWith(packageId + "::citadel::") ||
         typeof event.timestamp !== "string" || !Number.isFinite(Date.parse(event.timestamp)) ||
         typeof event.transaction.digest !== "string" || !isValidTransactionDigest(event.transaction.digest) ||
-        !isRecord(event.contents.json)) throw new Error("The Testnet indexer sent an incomplete event.");
+        !isRecord(event.contents.json)) throw new Error("The " + NETWORK_SHORT + " indexer sent an incomplete event.");
     return {
       timestamp: event.timestamp, digest: event.transaction.digest,
       eventName: event.contents.type.repr.split("::").at(-1)!, data: event.contents.json,
@@ -85,8 +86,8 @@ export function describeSimulation(
   result: { success: boolean; gasPaymentMocked: boolean; gas?: Gas; changes?: Change[] },
 ): SimDetail {
   const { gas, changes } = result;
-  if (!result.success) return { status: "failed", messages: ["The Testnet node rejected this transfer. Review the account and available SUI."] };
-  if (result.gasPaymentMocked === true) return { status: "unsupported", messages: ["The node used substitute gas. Check that the wallet has Testnet SUI and try again."] };
+  if (!result.success) return { status: "failed", messages: ["The " + NETWORK_SHORT + " node rejected this transfer. Review the account and available SUI."] };
+  if (result.gasPaymentMocked === true) return { status: "unsupported", messages: ["The node used substitute gas. Check that the wallet has " + NETWORK_SHORT + " SUI and try again."] };
   const gasUsed = netGas(gas);
   const totals = suiChanges(changes);
   if (result.gasPaymentMocked !== false || !gas || gasUsed === undefined || !totals) {
@@ -98,7 +99,7 @@ export function describeSimulation(
     return { status: "failed", messages: ["The simulated balance changes differ from this transfer and its network fee."] };
   }
   return {
-    status: "success", messages: ["The Testnet node confirmed the expected balance changes in a dry run."],
+    status: "success", messages: ["The " + NETWORK_SHORT + " node confirmed the expected balance changes in a dry run."],
     gasUsed: String(gasUsed),
     gasSummary: { computation: gas.computationCost, storage: gas.storageCost, rebate: gas.storageRebate },
     balanceChanges: [sender, recipient].map(owner => ({

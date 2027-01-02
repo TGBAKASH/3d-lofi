@@ -96,11 +96,12 @@ describe("BCS payment inspection", () => {
     assert.equal(alone.decoded, true);
     blocked(alone, "INTENT_MISSING");
     assert.equal(inspectPtb(raw, { ...expected, sender: "0xAbC", recipient: "0xdEf" }).ok, true);
+    assert.equal(inspectPtb(raw, { ...expected, network: "mainnet" }).ok, true);
     const variants: [Partial<PaymentIntent>, string][] = [
       [{ sender: "0x9" }, "SENDER"], [{ recipient: "0x999" }, "RECIPIENT"], [{ amount: "9.007199254740993" }, "AMOUNT"],
       [{ amount: "09007199254740993" }, "AMOUNT"], [{ amount: String(MAX_U64 + 1n) }, "AMOUNT"],
       [{ asset: "USDC" }, "ASSET"], [{ asset: "0x2::sui::SUI" }, "ASSET"],
-      [{ network: "mainnet" }, "NETWORK"], [{ epoch: "80" }, "EPOCH"], [{ decimals: 6 }, "DECIMALS"],
+      [{ network: "devnet" }, "NETWORK"], [{ epoch: "80" }, "EPOCH"], [{ decimals: 6 }, "DECIMALS"],
     ];
     for (const [change, code] of variants) blocked(inspectPtb(raw, { ...expected, ...change }), code);
     for (const recipient of [expected.sender, "0x0"]) {

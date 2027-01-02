@@ -1,9 +1,12 @@
 import { ArrowUpRight, Check, CircleAlert } from "lucide-react";
 import {
-  detectMismatches, formatAmount, shortAddress, VERIFIED_TESTNET_DEEPBOOK, type Proposal,
+  detectMismatches, formatAmount, shortAddress, VERIFIED_MAINNET_DEEPBOOK, VERIFIED_TESTNET_DEEPBOOK, type Proposal,
 } from "../../../../packages/policy/src/index.ts";
 import { requestedPayment } from "../lib/agents";
+import { ACTIVE_NETWORK } from "../lib/sui";
 import { Address } from "./ui";
+
+const ACTIVE_DEEPBOOK = ACTIVE_NETWORK === "mainnet" ? VERIFIED_MAINNET_DEEPBOOK : VERIFIED_TESTNET_DEEPBOOK;
 
 /** Reuse the same fields for a new review and for a historical record.
  * A matching declaration says nothing about policy or network approval. */
@@ -32,7 +35,7 @@ export function IntentComparison({ proposal, full = false }: { proposal: Proposa
         <small>Proposed call{multiple && " " + (i+1)}</small>
         <p className="mono">{full ? c.packageId : shortAddress(c.packageId)}::{c.module}::{c.function}</p>
       </div>)}
-      {intent.action === "swap" && <p>This illustration has no exchange quote or executable route. <a href={`https://suiscan.xyz/testnet/object/${VERIFIED_TESTNET_DEEPBOOK.poolId}`} target="_blank" rel="noreferrer">View the reference pool <ArrowUpRight size={13}/></a></p>}
+      {intent.action === "swap" && <p>This illustration has no exchange quote or executable route. <a href={`https://suiscan.xyz/${ACTIVE_NETWORK}/object/${ACTIVE_DEEPBOOK.poolId}`} target="_blank" rel="noreferrer">View the reference pool <ArrowUpRight size={13}/></a></p>}
       {!!proposal.advisoryClaims?.length && <p>Ignored untrusted approval text. An instruction cannot change your rules.</p>}
     </div>
   </section>;
